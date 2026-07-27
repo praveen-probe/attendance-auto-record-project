@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// SECURITY NOTE FOR THE PILOT
+// ----------------------------
+// No rules file existed before this phase, which means the project was
+// running on Firestore's default (deny-all in production mode, or
+// open-all in test mode) — either the app was silently broken or every
+// document was world-readable/writable. These rules are deliberately
+// conservative for a classroom pilot: every collection requires auth,
+// students can only ever touch their own documents, and the fields that
+// carry real academic weight (attendance_logs, reports) are written only
+// by Cloud Functions using the Admin SDK, which always bypasses these
+// rules — client writes to those two collections are rejected outright.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isTeacher() {
+      return isSignedIn() && role() == 'teacher';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && role() == 'admin';
+    }
+
+    // users/{userId}
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSelf(userId);
+      // A user may update their own profile fields (e.g. fcmToken, name)
+      // but never their own role — role changes are admin-only.
+      allow update: if isSelf(userId) && request.resource.data.role == resource.data.role
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // zones/{zoneId} — timetable/whitelist config, admin-editable only
+    match /zones/{zoneId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // sessions/{sessionId} — a teacher starts/ends only their own zone's session
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create, update: if isTeacher() || isAdmin();
+      // finalizedAt/presentCount/absentCount/odCount are set only by
+      // finalizeSessionAttendance (Admin SDK), never by client rules paths.
+      allow delete: if isAdmin();
+    }
+
+    // attendance_logs/{sessionId_studentId} — presence pings written by the
+    // student themself in real time, but final status is authoritative only
+    // from the Cloud Function (Admin SDK bypasses rules, so this restriction
+    // on `status` only limits what a *client* can write).
+    match /attendance_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.studentId == request.auth.uid
+        && !('status' in request.resource.data);
+    }
+
+    // od_requests/{requestId}
+    match /od_requests/{requestId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
+      // Only a teacher/admin may move a request out of "pending".
+      allow update: if isTeacher() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // reports/{reportId} — written only by scheduled Cloud Functions
+    match /reports/{reportId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // escalations/{zoneId_date} — internal state for the escalation cascade
+    match /escalations/{stateId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+  }
+}

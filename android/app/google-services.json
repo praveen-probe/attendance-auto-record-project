@@ -1,0 +1,82 @@
+{
+  "project_info": {
+    "project_number": "248596778106",
+    "project_id": "repogent-49f7d",
+    "storage_bucket": "repogent-49f7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248596778106:android:c2b0266bfc12a6757b7fc3",
+        "android_client_info": {
+          "package_name": "com.example.auto_proximity_attendance"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "248596778106-m9kskq8g36kusqnr73f51objnhucpdje.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADGE8DoquPmoCYj7okBeXWoSvFHJT6DRI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "248596778106-m9kskq8g36kusqnr73f51objnhucpdje.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "248596778106-7kcm6a580iodpgesfhfad9o4rfvlbcqb.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.autoProximityAttendance"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248596778106:android:4c143e066d6cd8207b7fc3",
+        "android_client_info": {
+          "package_name": "com.zil.repogent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "248596778106-m9kskq8g36kusqnr73f51objnhucpdje.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADGE8DoquPmoCYj7okBeXWoSvFHJT6DRI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "248596778106-m9kskq8g36kusqnr73f51objnhucpdje.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "248596778106-7kcm6a580iodpgesfhfad9o4rfvlbcqb.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.autoProximityAttendance"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/auth/auth_notifier.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/student/student_dashboard.dart';
+import '../../features/student/od_request_screen.dart';
+import '../../features/student/attendance_history_screen.dart';
+import '../../features/teacher/teacher_dashboard.dart';
+import '../../features/teacher/od_approval_screen.dart';
+import '../../features/admin/admin_dashboard.dart';
+
+/// Single source of truth for role-based navigation (Day 2 Task 6).
+///
+/// The router watches [authProvider] and redirects automatically based on
+/// `AuthState.status`/`AuthState.role` — no screen ever calls
+/// `context.go('/student')` etc. directly after login. This is what makes
+/// routing "automatic": one place decides where the user ends up, driven
+/// entirely by auth/profile state.
+final roleRouterProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authProvider);
+
+  return GoRouter(
+    initialLocation: '/login',
+    redirect: (BuildContext context, GoRouterState state) {
+      final onLoginPage = state.matchedLocation == '/login';
+
+      switch (authState.status) {
+        case AuthStatus.unknown:
+        case AuthStatus.unauthenticated:
+        case AuthStatus.authenticating:
+        case AuthStatus.loadingProfile:
+        case AuthStatus.error:
+          // Not yet in a fully authenticated state: keep the user on
+          // /login (where the loading spinner / error message is shown)
+          // rather than letting them sit on a protected route.
+          return onLoginPage ? null : '/login';
+
+        case AuthStatus.authenticated:
+          final dashboardPath = _dashboardPathForRole(authState.role);
+          if (dashboardPath == null) return null; // unknown role, nothing to redirect to
+          // Only force a redirect away from /login — once the user is
+          // inside their dashboard's own routes (e.g. /student/history),
+          // don't fight their in-app navigation.
+          return onLoginPage ? dashboardPath : null;
+      }
+    },
+    routes: [
+      GoRoute(
+        path: '/login',
+        builder: (BuildContext context, GoRouterState state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/student',
+        builder: (BuildContext context, GoRouterState state) => const StudentDashboard(),
+        routes: [
+          GoRoute(
+            path: 'od-request',
+            builder: (BuildContext context, GoRouterState state) => const ODRequestScreen(),
+          ),
+          GoRoute(
+            path: 'history',
+            builder: (BuildContext context, GoRouterState state) => const AttendanceHistoryScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/teacher',
+        builder: (BuildContext context, GoRouterState state) => const TeacherDashboard(),
+        routes: [
+          GoRoute(
+            path: 'od-approvals',
+            builder: (BuildContext context, GoRouterState state) => const ODApprovalScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (BuildContext context, GoRouterState state) => const AdminDashboard(),
+      ),
+    ],
+  );
+});
+
+String? _dashboardPathForRole(String? role) {
+  switch (role) {
+    case 'student':
+      return '/student';
+    case 'teacher':
+      return '/teacher';
+    case 'admin':
+      return '/admin';
+    default:
+      return null;
+  }
+}
