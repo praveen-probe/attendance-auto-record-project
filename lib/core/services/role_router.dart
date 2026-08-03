@@ -4,11 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_notifier.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/student/student_dashboard.dart';
+import '../../features/student/student_settings_screen.dart';
 import '../../features/student/od_request_screen.dart';
 import '../../features/student/attendance_history_screen.dart';
 import '../../features/teacher/teacher_dashboard.dart';
+import '../../features/teacher/teacher_settings_screen.dart';
 import '../../features/teacher/od_approval_screen.dart';
 import '../../features/admin/admin_dashboard.dart';
+import '../../features/admin/admin_settings_screen.dart';
+import '../../features/zone/zone_screen.dart';
 
 /// Single source of truth for role-based navigation (Day 2 Task 6).
 ///
@@ -62,6 +66,10 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             path: 'history',
             builder: (BuildContext context, GoRouterState state) => const AttendanceHistoryScreen(),
           ),
+          GoRoute(
+            path: 'settings',
+            builder: (BuildContext context, GoRouterState state) => const StudentSettingsScreen(),
+          ),
         ],
       ),
       GoRoute(
@@ -72,11 +80,25 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             path: 'od-approvals',
             builder: (BuildContext context, GoRouterState state) => const ODApprovalScreen(),
           ),
+          GoRoute(
+            path: 'settings',
+            builder: (BuildContext context, GoRouterState state) => const TeacherSettingsScreen(),
+          ),
         ],
       ),
       GoRoute(
         path: '/admin',
         builder: (BuildContext context, GoRouterState state) => const AdminDashboard(),
+        routes: [
+          GoRoute(
+            path: 'settings',
+            builder: (BuildContext context, GoRouterState state) => const AdminSettingsScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/zones',
+        builder: (BuildContext context, GoRouterState state) => const ZoneScreen(),
       ),
     ],
   );

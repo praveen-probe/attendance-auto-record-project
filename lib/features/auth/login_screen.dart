@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_notifier.dart';
+import 'registration_screen.dart';
+import '../../shared/constants/app_colors.dart';
+import '../../shared/constants/app_radius.dart';
+import '../../shared/constants/app_spacing.dart';
+import '../../shared/constants/app_shadows.dart';
+import '../../shared/constants/app_typography.dart';
+import '../../shared/constants/app_icons.dart';
+import '../../shared/widgets/app_buttons.dart';
+import '../../shared/widgets/app_inputs.dart';
+import '../../shared/widgets/app_dialogs.dart';
 
-/// Premium, responsive login screen (Day 2 Task 1 + 2).
+/// Premium, responsive login screen with auto-role detection.
 ///
 /// Role selection happens before submitting the form; AuthNotifier uses the
 /// selected role both to auto-create a missing Firestore profile and to
 /// confirm the account is actually registered under that role. Navigation
 /// after a successful login is NOT done here — `role_router.dart` redirects
-/// automatically based on the resulting AuthState (see Task 6).
+/// automatically based on the resulting AuthState.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -20,13 +30,14 @@ class _RoleOption {
   final String id;
   final String label;
   final IconData icon;
-  const _RoleOption(this.id, this.label, this.icon);
+  final String description;
+  const _RoleOption(this.id, this.label, this.icon, this.description);
 }
 
 const List<_RoleOption> _roleOptions = [
-  _RoleOption('student', 'Student', Icons.school_rounded),
-  _RoleOption('teacher', 'Teacher', Icons.person_rounded),
-  _RoleOption('admin', 'Admin', Icons.shield_rounded),
+  _RoleOption('student', 'Student', AppIcons.student, 'Access your classes and attendance'),
+  _RoleOption('teacher', 'Teacher', AppIcons.teacher, 'Manage sessions and classes'),
+  _RoleOption('admin', 'Admin', AppIcons.admin, 'Full system administration'),
 ];
 
 class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProviderStateMixin {
@@ -35,27 +46,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   final _passwordController = TextEditingController();
 
   String _selectedRole = _roleOptions.first.id;
-  bool _obscurePassword = true;
 
   late final AnimationController _animationController;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
-
-  static const _primaryColor = Color(0xFF3D5AFE);
-  static const _backgroundColor = Color(0xFFF6F7FB);
-  static const _cardColor = Colors.white;
-  static const _mutedTextColor = Color(0xFF6B7280);
 
   @override
   void initState() {
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 600),
     );
     _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeOut);
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.06),
+      begin: const Offset(0, 0.08),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic));
     _animationController.forward();
@@ -102,27 +107,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
     ref.listen<AuthState>(authProvider, (previous, next) {
       if (next.status == AuthStatus.error && next.errorMessage != null) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(next.errorMessage!),
-              backgroundColor: const Color(0xFFDC2626),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
+        AppSnackbar.show(context, next.errorMessage!, isError: true);
       }
     });
 
     final isLoading = authState.isLoading;
 
     return Scaffold(
-      backgroundColor: _backgroundColor,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl, vertical: AppSpacing.xxxl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: FadeTransition(
@@ -133,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildHeader(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: AppSpacing.xxxl),
                       _buildCard(isLoading),
                     ],
                   ),
@@ -150,99 +146,64 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     return Column(
       children: [
         Container(
-          width: 72,
-          height: 72,
+          width: 80,
+          height: 80,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [_primaryColor, Color(0xFF7C4DFF)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: _primaryColor.withValues(alpha: 0.28),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            gradient: AppColors.primaryGradient,
+            borderRadius: AppRadius.radiusXxl,
+            boxShadow: AppShadows.colored(AppColors.primary),
           ),
-          child: const Icon(Icons.radar_rounded, color: Colors.white, size: 36),
+          child: const Icon(AppIcons.radar, color: Colors.white, size: 40),
         ),
-        const SizedBox(height: 20),
-        const Text(
-          'REPOGENT',
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.5,
-            color: Color(0xFF111827),
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Smart Proximity Attendance System',
-          style: TextStyle(fontSize: 14, color: _mutedTextColor, fontWeight: FontWeight.w500),
-        ),
+        const SizedBox(height: AppSpacing.xl),
+        const Text('REPOGENT', style: AppTypography.brandTitle),
+        const SizedBox(height: AppSpacing.sm),
+        const Text('Smart Proximity Attendance System', style: AppTypography.brandSubtitle),
       ],
     );
   }
 
   Widget _buildCard(bool isLoading) {
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: AppSpacing.cardPaddingLg,
       decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        color: AppColors.card,
+        borderRadius: AppRadius.radiusXxxl,
+        boxShadow: AppShadows.cardLg,
       ),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Sign in as',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF111827)),
-            ),
-            const SizedBox(height: 12),
+            const Text('Sign in as', style: AppTypography.titleSmall),
+            const SizedBox(height: AppSpacing.md),
             _buildRoleSelector(isLoading),
-            const SizedBox(height: 24),
-            _buildTextField(
+            const SizedBox(height: AppSpacing.xxl),
+            AppTextField(
               controller: _emailController,
               label: 'Email',
-              icon: Icons.mail_outline_rounded,
+              icon: AppIcons.email,
               keyboardType: TextInputType.emailAddress,
               validator: _validateEmail,
               enabled: !isLoading,
             ),
-            const SizedBox(height: 16),
-            _buildTextField(
+            const SizedBox(height: AppSpacing.lg),
+            PasswordField(
               controller: _passwordController,
               label: 'Password',
-              icon: Icons.lock_outline_rounded,
-              obscureText: _obscurePassword,
               validator: _validatePassword,
               enabled: !isLoading,
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                  color: _mutedTextColor,
-                  size: 20,
-                ),
-                onPressed: isLoading
-                    ? null
-                    : () => setState(() => _obscurePassword = !_obscurePassword),
-              ),
             ),
-            const SizedBox(height: 28),
-            _buildSubmitButton(isLoading),
+            const SizedBox(height: AppSpacing.xxl),
+            PrimaryButton(
+              label: 'Sign In',
+              icon: AppIcons.login,
+              isLoading: isLoading,
+              onPressed: _submit,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _buildRegisterLink(),
           ],
         ),
       ),
@@ -255,17 +216,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         final selected = option.id == _selectedRole;
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: option == _roleOptions.last ? 0 : 10),
+            padding: EdgeInsets.only(right: option == _roleOptions.last ? 0 : AppSpacing.sm),
             child: GestureDetector(
               onTap: isLoading ? null : () => setState(() => _selectedRole = option.id),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: selected ? _primaryColor.withValues(alpha: 0.08) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+                  color: selected ? AppColors.primary.withValues(alpha: 0.08) : Colors.transparent,
+                  borderRadius: AppRadius.radiusLg,
                   border: Border.all(
-                    color: selected ? _primaryColor : const Color(0xFFE5E7EB),
+                    color: selected ? AppColors.primary : AppColors.border,
                     width: selected ? 1.6 : 1,
                   ),
                 ),
@@ -273,17 +234,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                   children: [
                     Icon(
                       option.icon,
-                      color: selected ? _primaryColor : _mutedTextColor,
+                      color: selected ? AppColors.primary : AppColors.mutedText,
                       size: 22,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       option.label,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? _primaryColor : _mutedTextColor,
+                        color: selected ? AppColors.primary : AppColors.mutedText,
                       ),
+                    ),
+                    Text(
+                      option.description,
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: AppColors.lightText,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
@@ -295,74 +264,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    required String? Function(String?) validator,
-    required bool enabled,
-    TextInputType? keyboardType,
-    bool obscureText = false,
-    Widget? suffixIcon,
-  }) {
-    return TextFormField(
-      controller: controller,
-      enabled: enabled,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      validator: validator,
-      style: const TextStyle(fontSize: 15, color: Color(0xFF111827)),
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, size: 20, color: _mutedTextColor),
-        suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: const Color(0xFFF9FAFB),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+  Widget _buildRegisterLink() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Text(
+          "Don't have an account? ",
+          style: TextStyle(fontSize: 14, color: AppColors.mutedText),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _primaryColor, width: 1.6),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFDC2626)),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubmitButton(bool isLoading) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : _submit,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _primaryColor,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: _primaryColor.withValues(alpha: 0.6),
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-              )
-            : const Text(
-                'Sign In',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        GestureDetector(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const RegistrationScreen(),
               ),
-      ),
+            );
+          },
+          child: const Text(
+            'Register',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -26,7 +26,10 @@ mixin _$User {
   String get email => throw _privateConstructorUsedError;
   String get role => throw _privateConstructorUsedError;
   String? get rollNo => throw _privateConstructorUsedError;
+  String? get rollNumber => throw _privateConstructorUsedError;
   String? get employeeId => throw _privateConstructorUsedError;
+  String? get teacherId => throw _privateConstructorUsedError;
+  String? get adminId => throw _privateConstructorUsedError;
   String? get department => throw _privateConstructorUsedError;
   String? get year => throw _privateConstructorUsedError;
   String? get section => throw _privateConstructorUsedError;
@@ -53,7 +56,10 @@ abstract class $UserCopyWith<$Res> {
     String email,
     String role,
     String? rollNo,
+    String? rollNumber,
     String? employeeId,
+    String? teacherId,
+    String? adminId,
     String? department,
     String? year,
     String? section,
@@ -82,7 +88,10 @@ class _$UserCopyWithImpl<$Res, $Val extends User>
     Object? email = null,
     Object? role = null,
     Object? rollNo = freezed,
+    Object? rollNumber = freezed,
     Object? employeeId = freezed,
+    Object? teacherId = freezed,
+    Object? adminId = freezed,
     Object? department = freezed,
     Object? year = freezed,
     Object? section = freezed,
@@ -111,9 +120,21 @@ class _$UserCopyWithImpl<$Res, $Val extends User>
                 ? _value.rollNo
                 : rollNo // ignore: cast_nullable_to_non_nullable
                       as String?,
+            rollNumber: freezed == rollNumber
+                ? _value.rollNumber
+                : rollNumber // ignore: cast_nullable_to_non_nullable
+                      as String?,
             employeeId: freezed == employeeId
                 ? _value.employeeId
                 : employeeId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            teacherId: freezed == teacherId
+                ? _value.teacherId
+                : teacherId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            adminId: freezed == adminId
+                ? _value.adminId
+                : adminId // ignore: cast_nullable_to_non_nullable
                       as String?,
             department: freezed == department
                 ? _value.department
@@ -155,7 +176,10 @@ abstract class _$$UserImplCopyWith<$Res> implements $UserCopyWith<$Res> {
     String email,
     String role,
     String? rollNo,
+    String? rollNumber,
     String? employeeId,
+    String? teacherId,
+    String? adminId,
     String? department,
     String? year,
     String? section,
@@ -181,7 +205,10 @@ class __$$UserImplCopyWithImpl<$Res>
     Object? email = null,
     Object? role = null,
     Object? rollNo = freezed,
+    Object? rollNumber = freezed,
     Object? employeeId = freezed,
+    Object? teacherId = freezed,
+    Object? adminId = freezed,
     Object? department = freezed,
     Object? year = freezed,
     Object? section = freezed,
@@ -210,9 +237,21 @@ class __$$UserImplCopyWithImpl<$Res>
             ? _value.rollNo
             : rollNo // ignore: cast_nullable_to_non_nullable
                   as String?,
+        rollNumber: freezed == rollNumber
+            ? _value.rollNumber
+            : rollNumber // ignore: cast_nullable_to_non_nullable
+                  as String?,
         employeeId: freezed == employeeId
             ? _value.employeeId
             : employeeId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        teacherId: freezed == teacherId
+            ? _value.teacherId
+            : teacherId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        adminId: freezed == adminId
+            ? _value.adminId
+            : adminId // ignore: cast_nullable_to_non_nullable
                   as String?,
         department: freezed == department
             ? _value.department
@@ -248,7 +287,10 @@ class _$UserImpl implements _User {
     required this.email,
     required this.role,
     this.rollNo,
+    this.rollNumber,
     this.employeeId,
+    this.teacherId,
+    this.adminId,
     this.department,
     this.year,
     this.section,
@@ -270,7 +312,13 @@ class _$UserImpl implements _User {
   @override
   final String? rollNo;
   @override
+  final String? rollNumber;
+  @override
   final String? employeeId;
+  @override
+  final String? teacherId;
+  @override
+  final String? adminId;
   @override
   final String? department;
   @override
@@ -284,7 +332,7 @@ class _$UserImpl implements _User {
 
   @override
   String toString() {
-    return 'User(uid: $uid, name: $name, email: $email, role: $role, rollNo: $rollNo, employeeId: $employeeId, department: $department, year: $year, section: $section, deviceId: $deviceId, createdAt: $createdAt)';
+    return 'User(uid: $uid, name: $name, email: $email, role: $role, rollNo: $rollNo, rollNumber: $rollNumber, employeeId: $employeeId, teacherId: $teacherId, adminId: $adminId, department: $department, year: $year, section: $section, deviceId: $deviceId, createdAt: $createdAt)';
   }
 
   @override
@@ -297,8 +345,13 @@ class _$UserImpl implements _User {
             (identical(other.email, email) || other.email == email) &&
             (identical(other.role, role) || other.role == role) &&
             (identical(other.rollNo, rollNo) || other.rollNo == rollNo) &&
+            (identical(other.rollNumber, rollNumber) ||
+                other.rollNumber == rollNumber) &&
             (identical(other.employeeId, employeeId) ||
                 other.employeeId == employeeId) &&
+            (identical(other.teacherId, teacherId) ||
+                other.teacherId == teacherId) &&
+            (identical(other.adminId, adminId) || other.adminId == adminId) &&
             (identical(other.department, department) ||
                 other.department == department) &&
             (identical(other.year, year) || other.year == year) &&
@@ -318,7 +371,10 @@ class _$UserImpl implements _User {
     email,
     role,
     rollNo,
+    rollNumber,
     employeeId,
+    teacherId,
+    adminId,
     department,
     year,
     section,
@@ -347,7 +403,10 @@ abstract class _User implements User {
     required final String email,
     required final String role,
     final String? rollNo,
+    final String? rollNumber,
     final String? employeeId,
+    final String? teacherId,
+    final String? adminId,
     final String? department,
     final String? year,
     final String? section,
@@ -368,7 +427,13 @@ abstract class _User implements User {
   @override
   String? get rollNo;
   @override
+  String? get rollNumber;
+  @override
   String? get employeeId;
+  @override
+  String? get teacherId;
+  @override
+  String? get adminId;
   @override
   String? get department;
   @override

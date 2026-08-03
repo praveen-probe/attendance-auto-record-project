@@ -1,175 +1,491 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/widgets/report_card.dart';
+import '../auth/auth_notifier.dart';
+import '../../core/models/user.dart' as model_user;
+import '../../core/services/firebase_service.dart';
+import '../../shared/constants/app_colors.dart';
+import '../../shared/constants/app_icons.dart';
+import '../../shared/widgets/app_states.dart';
 
-class AdminDashboard extends ConsumerWidget {
+final adminProfileProvider = FutureProvider<model_user.User?>((ref) async {
+  final authState = ref.watch(authProvider);
+  if (authState.uid == null) return null;
+  return FirebaseService().getUser(authState.uid!);
+});
+
+final adminStatsProvider = FutureProvider<_AdminStats>((ref) async {
+  final zones = await FirebaseService().getZones().first;
+  final users = await FirebaseService().getAllUsers();
+  final students = users.where((u) => u.role == 'student').length;
+  final teachers = users.where((u) => u.role == 'teacher').length;
+  return _AdminStats(
+    totalZones: zones.length,
+    totalStudents: students,
+    totalTeachers: teachers,
+    activeSessions: 0,
+  );
+});
+
+class _AdminStats {
+  final int totalZones;
+  final int totalStudents;
+  final int totalTeachers;
+  final int activeSessions;
+
+  const _AdminStats({
+    required this.totalZones,
+    required this.totalStudents,
+    required this.totalTeachers,
+    required this.activeSessions,
+  });
+}
+
+class AdminDashboard extends ConsumerStatefulWidget {
   const AdminDashboard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminDashboard> createState() => _AdminDashboardState();
+}
+
+class _AdminDashboardState extends ConsumerState<AdminDashboard> {
+  @override
+  Widget build(BuildContext context) {
+    final profileAsync = ref.watch(adminProfileProvider);
+    final statsAsync = ref.watch(adminStatsProvider);
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(AppIcons.notifications),
             onPressed: () {
-              // Navigate to admin settings
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notifications coming soon')),
+              );
             },
+          ),
+          IconButton(
+            icon: const Icon(AppIcons.settings),
+            onPressed: () => context.push('/admin/settings'),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Overview',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+      body: profileAsync.when(
+        loading: () => const LoadingIndicator(),
+        error: (err, _) => ErrorState(message: 'Error: $err'),
+        data: (profile) {
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(adminStatsProvider);
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Admin Profile Header
+                  _AdminProfileHeader(profile: profile),
+                  const SizedBox(height: 16),
+
+                  // Stats Overview
+                  statsAsync.when(
+                    loading: () => const _StatsGridShimmer(),
+                    error: (err, _) => _ErrorState(message: 'Error loading stats: $err'),
+                    data: (stats) => _StatsGrid(stats: stats),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Quick Actions
+                  const Text(
+                    'Quick Actions',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _AdminQuickActions(),
+                  const SizedBox(height: 24),
+
+                  // Management Sections
+                  const Text(
+                    'Management',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _ManagementSections(),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            _StatsGrid(),
-            const SizedBox(height: 24),
-            const Text(
-              'Quick Actions',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            _QuickActionsGrid(),
-            const SizedBox(height: 24),
-            const Text(
-              'Recent Activity',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            _RecentActivityList(),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 }
 
+// ─── Admin Profile Header ─────────────────────────────────────────────────
+
+class _AdminProfileHeader extends StatelessWidget {
+  final model_user.User? profile;
+
+  const _AdminProfileHeader({required this.profile});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: AppColors.dangerGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.danger.withValues(alpha: 0.3),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Center(
+              child: Text(
+                (profile?.name ?? 'A').isNotEmpty ? (profile!.name[0].toUpperCase()) : 'A',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile?.name ?? 'Administrator',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  profile?.email ?? '',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+                Text(
+                  'ID: ${profile?.adminId ?? "N/A"}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(AppIcons.shield, color: Colors.white, size: 14),
+                SizedBox(width: 4),
+                Text(
+                  'Admin',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Stats Grid ───────────────────────────────────────────────────────────
+
 class _StatsGrid extends StatelessWidget {
+  final _AdminStats stats;
+
+  const _StatsGrid({required this.stats});
+
   @override
   Widget build(BuildContext context) {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
       childAspectRatio: 1.5,
-      children: const [
-        ReportCard(
+      children: [
+        _StatCard(
           title: 'Total Zones',
-          value: '24',
-          icon: Icons.location_on,
-          color: Colors.blue,
+          value: '${stats.totalZones}',
+          icon: AppIcons.location,
+          color: AppColors.primary,
+          gradient: const LinearGradient(
+            colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
-        ReportCard(
+        _StatCard(
           title: 'Active Sessions',
-          value: '5',
-          icon: Icons.play_circle,
-          color: Colors.green,
+          value: '${stats.activeSessions}',
+          icon: AppIcons.playCircle,
+          color: AppColors.success,
+          gradient: AppColors.successGradient,
         ),
-        ReportCard(
+        _StatCard(
           title: 'Total Students',
-          value: '156',
-          icon: Icons.people,
-          color: Colors.purple,
+          value: '${stats.totalStudents}',
+          icon: AppIcons.people,
+          color: const Color(0xFF7C3AED),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF7C3AED), Color(0xFF6D28D9)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
-        ReportCard(
+        _StatCard(
           title: 'Total Teachers',
-          value: '12',
-          icon: Icons.person,
-          color: Colors.orange,
+          value: '${stats.totalTeachers}',
+          icon: AppIcons.person,
+          color: AppColors.warning,
+          gradient: AppColors.warningGradient,
         ),
       ],
     );
   }
 }
 
-class _QuickActionsGrid extends StatelessWidget {
+class _StatsGridShimmer extends StatelessWidget {
+  const _StatsGridShimmer();
+
   @override
   Widget build(BuildContext context) {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
-      childAspectRatio: 1.2,
-      children: [
-        _ActionCard(
-          title: 'Manage Zones',
-          icon: Icons.location_on,
-          color: Colors.blue,
-          onTap: () => context.push('/zones'),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.5,
+      children: List.generate(4, (_) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
         ),
-        _ActionCard(
-          title: 'Manage Users',
-          icon: Icons.people,
-          color: Colors.purple,
-          onTap: () {
-            // Navigate to user management
-          },
+        child: const Center(
+          child: CircularProgressIndicator(strokeWidth: 2),
         ),
-        _ActionCard(
-          title: 'View Reports',
-          icon: Icons.analytics,
-          color: Colors.green,
-          onTap: () {
-            // Navigate to reports
-          },
-        ),
-        _ActionCard(
-          title: 'System Settings',
-          icon: Icons.settings,
-          color: Colors.orange,
-          onTap: () {
-            // Navigate to system settings
-          },
-        ),
-      ],
+      )),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final LinearGradient gradient;
+
+  const _StatCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.gradient,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const Spacer(),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Quick Actions ────────────────────────────────────────────────────────
+
+class _AdminQuickActions extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final actions = [
+      _ActionCard(
+        icon: AppIcons.addLocation,
+        label: 'Manage Zones',
+        color: AppColors.primary,
+        onTap: () => context.push('/zones'),
+      ),
+      _ActionCard(
+        icon: AppIcons.people,
+        label: 'Manage Users',
+        color: const Color(0xFF7C3AED),
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User management coming soon')),
+          );
+        },
+      ),
+      _ActionCard(
+        icon: AppIcons.assessment,
+        label: 'Reports',
+        color: AppColors.accent,
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Reports coming soon')),
+          );
+        },
+      ),
+      _ActionCard(
+        icon: AppIcons.analytics,
+        label: 'Analytics',
+        color: AppColors.warning,
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Analytics coming soon')),
+          );
+        },
+      ),
+    ];
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 1.3,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+      ),
+      itemCount: actions.length,
+      itemBuilder: (context, index) => actions[index],
     );
   }
 }
 
 class _ActionCard extends StatelessWidget {
-  final String title;
   final IconData icon;
+  final String label;
   final Color color;
   final VoidCallback onTap;
 
   const _ActionCard({
-    required this.title,
     required this.icon,
+    required this.label,
     required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      elevation: 0,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
           padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 40, color: color),
-              const SizedBox(height: 12),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 8),
               Text(
-                title,
+                label,
                 style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.darkText,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -181,97 +497,187 @@ class _ActionCard extends StatelessWidget {
   }
 }
 
-class _RecentActivityList extends StatelessWidget {
+// ─── Management Sections ──────────────────────────────────────────────────
+
+class _ManagementSections extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: 5,
-        separatorBuilder: (context, index) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final activities = [
-            _ActivityItem(
-              title: 'New zone created',
-              subtitle: 'Section A - Period 3',
-              time: '5 minutes ago',
-              icon: Icons.add_location,
-              color: Colors.green,
-            ),
-            _ActivityItem(
-              title: 'Teacher assigned',
-              subtitle: 'John Doe to Section B',
-              time: '15 minutes ago',
-              icon: Icons.person_add,
-              color: Colors.blue,
-            ),
-            _ActivityItem(
-              title: 'Session ended',
-              subtitle: 'Section C - Period 2',
-              time: '30 minutes ago',
-              icon: Icons.stop,
-              color: Colors.orange,
-            ),
-            _ActivityItem(
-              title: 'OD request approved',
-              subtitle: 'Student #123 - Period 4',
-              time: '1 hour ago',
-              icon: Icons.check_circle,
-              color: Colors.green,
-            ),
-            _ActivityItem(
-              title: 'Zone updated',
-              subtitle: 'Section D - Period 5',
-              time: '2 hours ago',
-              icon: Icons.edit,
-              color: Colors.purple,
-            ),
-          ];
-          return _ActivityTile(item: activities[index]);
-        },
-      ),
+    return Column(
+      children: [
+        _ManagementTile(
+          icon: AppIcons.school,
+          title: 'Student Management',
+          subtitle: 'Add, edit, delete, search students',
+          color: AppColors.primary,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Student management coming soon')),
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        _ManagementTile(
+          icon: AppIcons.person,
+          title: 'Teacher Management',
+          subtitle: 'Add, edit, delete, assign sections',
+          color: const Color(0xFF7C3AED),
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Teacher management coming soon')),
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        _ManagementTile(
+          icon: AppIcons.location,
+          title: 'Zone Management',
+          subtitle: 'Create, edit, delete, duplicate zones',
+          color: AppColors.accent,
+          onTap: () => context.push('/zones'),
+        ),
+        const SizedBox(height: 8),
+        _ManagementTile(
+          icon: AppIcons.calendar,
+          title: 'Timetable Management',
+          subtitle: 'Upload CSV/Excel, manual entry, approve',
+          color: AppColors.warning,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Timetable management coming soon')),
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        _ManagementTile(
+          icon: AppIcons.assessment,
+          title: 'Attendance Reports',
+          subtitle: 'Daily, weekly, monthly, semester reports',
+          color: AppColors.success,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Reports coming soon')),
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        _ManagementTile(
+          icon: AppIcons.analytics,
+          title: 'Analytics Dashboard',
+          subtitle: 'Attendance %, department/section/teacher wise',
+          color: AppColors.danger,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Analytics coming soon')),
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-class _ActivityTile extends StatelessWidget {
-  final _ActivityItem item;
+class _ManagementTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
 
-  const _ActivityTile({required this.item});
+  const _ManagementTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: item.color.withValues(alpha: 0.1),
-        child: Icon(item.icon, color: item.color, size: 20),
-      ),
-      title: Text(item.title),
-      subtitle: Text(item.subtitle),
-      trailing: Text(
-        item.time,
-        style: TextStyle(
-          fontSize: 12,
-          color: Colors.grey.shade600,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      elevation: 0,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.darkText,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(AppIcons.chevronRight, size: 14, color: AppColors.mutedText),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ActivityItem {
-  final String title;
-  final String subtitle;
-  final String time;
-  final IconData icon;
-  final Color color;
+// ─── Error State ──────────────────────────────────────────────────────────
 
-  const _ActivityItem({
-    required this.title,
-    required this.subtitle,
-    required this.time,
-    required this.icon,
-    required this.color,
-  });
+class _ErrorState extends StatelessWidget {
+  final String message;
+
+  const _ErrorState({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(AppIcons.errorOutline, color: AppColors.danger, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: AppColors.danger, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

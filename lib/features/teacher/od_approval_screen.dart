@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/od_request.dart';
 import '../../core/services/firebase_service.dart';
+import '../../shared/constants/app_icons.dart';
 
 class ODApprovalScreen extends ConsumerStatefulWidget {
   const ODApprovalScreen({super.key});
@@ -34,7 +35,7 @@ class _ODApprovalScreenState extends ConsumerState<ODApprovalScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.inbox,
+                    AppIcons.inbox,
                     size: 64,
                     color: Colors.grey.shade400,
                   ),
@@ -157,7 +158,7 @@ class _ODRequestCard extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: onApprove,
-                    icon: const Icon(Icons.check),
+                    icon: const Icon(AppIcons.check),
                     label: const Text('Approve'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green,
@@ -169,7 +170,7 @@ class _ODRequestCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: onReject,
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(AppIcons.close),
                     label: const Text('Reject'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,

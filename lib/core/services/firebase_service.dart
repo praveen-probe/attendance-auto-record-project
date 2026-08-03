@@ -286,6 +286,16 @@ class FirebaseService {
             .toList());
   }
 
+  // Get all users (for admin dashboard)
+  Future<List<User>> getAllUsers() async {
+    try {
+      final snapshot = await _firestore.collection('users').get();
+      return snapshot.docs.map((doc) => User.fromJson(doc.data())).toList();
+    } catch (e) {
+      throw Exception('Error getting all users: ${e.toString()}');
+    }
+  }
+
   // Additional methods for attendance computation
   Stream<List<Session>> getSessionsByDate(String date) {
     return _firestore

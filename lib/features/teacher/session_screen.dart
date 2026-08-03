@@ -6,6 +6,7 @@ import '../../core/models/attendance_log.dart';
 import '../../core/services/firebase_service.dart';
 import '../../core/services/ble_service.dart';
 import '../../shared/widgets/connection_dot.dart';
+import '../../shared/constants/app_icons.dart';
 
 class SessionScreen extends ConsumerStatefulWidget {
   final String zoneId;
@@ -144,7 +145,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         title: Text(_zone?.section ?? 'Loading...'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(AppIcons.settings),
             onPressed: () {
               // Navigate to settings
             },
@@ -224,7 +225,7 @@ class _SessionHeader extends StatelessWidget {
                 child: _StatCard(
                   label: 'Total Students',
                   value: zone.studentWhitelist.length.toString(),
-                  icon: Icons.people,
+                  icon: AppIcons.people,
                   color: Colors.blue,
                 ),
               ),
@@ -233,7 +234,7 @@ class _SessionHeader extends StatelessWidget {
                 child: _StatCard(
                   label: 'Present',
                   value: '0', // Would come from real-time data
-                  icon: Icons.check_circle,
+                  icon: AppIcons.checkCircle,
                   color: Colors.green,
                 ),
               ),
@@ -242,7 +243,7 @@ class _SessionHeader extends StatelessWidget {
                 child: _StatCard(
                   label: 'Absent',
                   value: '0', // Would come from real-time data
-                  icon: Icons.cancel,
+                  icon: AppIcons.cancel,
                   color: Colors.red,
                 ),
               ),
@@ -253,7 +254,7 @@ class _SessionHeader extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: isSessionActive ? onEndSession : onStartSession,
-              icon: Icon(isSessionActive ? Icons.stop : Icons.play_arrow),
+              icon: Icon(isSessionActive ? AppIcons.stop : AppIcons.play),
               label: Text(isSessionActive ? 'End Class' : 'Start Class'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: isSessionActive ? Colors.red : Colors.green,
@@ -334,7 +335,7 @@ class _AttendanceRoster extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.play_circle_outline,
+              AppIcons.playCircleOutline,
               size: 64,
               color: Colors.grey.shade400,
             ),
@@ -357,7 +358,7 @@ class _AttendanceRoster extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.people_outline,
+              AppIcons.peopleAlt,
               size: 64,
               color: Colors.grey.shade400,
             ),
@@ -414,7 +415,7 @@ class _StudentCard extends StatelessWidget {
         leading: CircleAvatar(
           backgroundColor: isPresent ? Colors.green : Colors.grey.shade300,
           child: Icon(
-            isPresent ? Icons.check : Icons.person,
+            isPresent ? AppIcons.check : AppIcons.person,
             color: Colors.white,
           ),
         ),
@@ -425,13 +426,13 @@ class _StudentCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (isPresent)
-                    const Icon(Icons.signal_cellular_alt, color: Colors.green)
+                    const Icon(AppIcons.signal, color: Colors.green)
                   else
-                    const Icon(Icons.signal_cellular_off, color: Colors.grey),
+                    const Icon(AppIcons.signalOff, color: Colors.grey),
                   const SizedBox(width: 8),
                   IconButton(
                     icon: Icon(
-                      isPresent ? Icons.close : Icons.check_circle,
+                      isPresent ? AppIcons.close : AppIcons.checkCircle,
                       color: isPresent ? Colors.red : Colors.green,
                     ),
                     onPressed: onTogglePresence,
@@ -440,8 +441,8 @@ class _StudentCard extends StatelessWidget {
                 ],
               )
             : isPresent
-                ? const Icon(Icons.signal_cellular_alt, color: Colors.green)
-                : const Icon(Icons.signal_cellular_off, color: Colors.grey),
+                ? const Icon(AppIcons.signal, color: Colors.green)
+                : const Icon(AppIcons.signalOff, color: Colors.grey),
         tileColor: isPresent ? Colors.green.shade50 : null,
       ),
     );

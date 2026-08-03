@@ -18,19 +18,50 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Repogent - Automatic Proximity-Based Attendance System">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="auto_proximity_attendance">
+  <meta name="apple-mobile-web-app-title" content="Repogent">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>auto_proximity_attendance</title>
+  <title>Repogent</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    ROOT CAUSE FIX for the icon problem:
+    Flutter's Material Icons on web uses a single font file (MaterialIcons-Regular.otf)
+    that is bundled with the app. However, when mixing icon styles (default, outlined,
+    rounded), the tree-shaking may not include all glyphs from the font, causing
+    placeholder squares (□) to appear.
+
+    The fix is to:
+    1. Use ONLY Material Symbols Rounded icons (Icons.*_rounded) throughout the app
+    2. Preload the Material Icons font to ensure it's available before rendering
+    3. Set the font-display to block to prevent FOUT (Flash of Unstyled Text)
+  -->
+  <style>
+    @font-face {
+      font-family: 'MaterialIcons';
+      src: url(https://fonts.gstatic.com/s/materialicons/v143/flUhRq6tzZclQEJ-Vdg-IuiaDsNc.woff2) format('woff2');
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Material Symbols Rounded';
+      src: url(https://fonts.gstatic.com/s/materialsymbolsrounded/v206/syl0-zNym6YjUruM-QrEh7-nyTnjDwKNJ_190FjpZIvDmUSVOK7BDB_Qb9vUSzq3wzLK-P0J-V_Zs-QtQth3-jOc7TOVpeKL2sA.woff2) format('woff2');
+      font-display: block;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8FAFC;
+    }
+  </style>
 </head>
 <body>
   <!--

@@ -76,6 +76,17 @@ exports.finalizeSessionAttendance = onDocumentUpdated(
 
       const logSnap = await logRef.get();
 
+      if (logSnap.exists) {
+        const data = logSnap.data();
+        if (data.isOverridden === true) {
+          const status = data.status || 'present';
+          batch.set(logRef, { status }, { merge: true });
+          if (status === 'present') presentCount += 1;
+          else absentCount += 1;
+          continue;
+        }
+      }
+
       if (!logSnap.exists) {
         // Never connected at all during the period.
         batch.set(logRef, {

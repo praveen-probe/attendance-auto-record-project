@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models/zone.dart';
 import '../../core/services/firebase_service.dart';
+import '../../shared/constants/app_icons.dart';
 
 class ZoneScreen extends ConsumerStatefulWidget {
   const ZoneScreen({super.key});
@@ -25,7 +26,7 @@ class _ZoneScreenState extends ConsumerState<ZoneScreen> {
         title: const Text('Zone Configuration'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(AppIcons.refresh),
             onPressed: () => setState(() {}),
             tooltip: 'Refresh',
           ),
@@ -51,7 +52,7 @@ class _ZoneScreenState extends ConsumerState<ZoneScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: 'Create Zone',
         onPressed: () => _showCreateZoneDialog(context),
-        child: const Icon(Icons.add),
+        child: const Icon(AppIcons.add),
       ),
     );
   }
@@ -279,7 +280,7 @@ class _ZoneList extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.inbox, size: 64, color: Colors.grey.shade400),
+                Icon(AppIcons.inbox, size: 64, color: Colors.grey.shade400),
                 const SizedBox(height: 16),
                 Text(
                   'No zones found',
@@ -303,11 +304,16 @@ class _ZoneList extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.edit),
+                      icon: const Icon(AppIcons.copy, color: Colors.blue),
+                      onPressed: () => _duplicateZone(context, zone),
+                      tooltip: 'Duplicate Zone',
+                    ),
+                    IconButton(
+                      icon: const Icon(AppIcons.edit),
                       onPressed: () => _editZone(context, zone),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.red),
+                      icon: const Icon(AppIcons.delete, color: Colors.red),
                       onPressed: () => _deleteZone(context, zone.zoneId),
                     ),
                   ],
@@ -318,6 +324,57 @@ class _ZoneList extends ConsumerWidget {
         );
       },
     );
+  }
+
+  Future<void> _duplicateZone(BuildContext context, Zone zone) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Duplicate Zone'),
+        content: Text(
+          'Create a copy of Section ${zone.section} - Period ${zone.periodNo}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => context.pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => context.pop(true),
+            child: const Text('Duplicate'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        // createZone assigns a new auto-generated zoneId
+        final duplicate = Zone(
+          zoneId: '',
+          section: zone.section,
+          assignedTeacherId: zone.assignedTeacherId,
+          periodNo: zone.periodNo,
+          dayOfWeek: zone.dayOfWeek,
+          startTime: zone.startTime,
+          endTime: zone.endTime,
+          studentWhitelist: List.of(zone.studentWhitelist),
+          backupTeacherOrder: List.of(zone.backupTeacherOrder),
+        );
+        await FirebaseService().createZone(duplicate);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Zone duplicated successfully')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error duplicating zone: $e')),
+          );
+        }
+      }
+    }
   }
 
   void _editZone(BuildContext context, Zone zone) {

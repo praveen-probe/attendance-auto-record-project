@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models/od_request.dart';
 import '../../core/services/firebase_service.dart';
+import '../../shared/constants/app_icons.dart';
 
 class ODRequestScreen extends ConsumerStatefulWidget {
   const ODRequestScreen({super.key});
@@ -79,12 +80,12 @@ class _ODRequestScreenState extends ConsumerState<ODRequestScreen> {
                   ButtonSegment(
                     value: 'period',
                     label: Text('Period'),
-                    icon: Icon(Icons.schedule),
+                    icon: Icon(AppIcons.schedule),
                   ),
                   ButtonSegment(
                     value: 'full_day',
                     label: Text('Full Day'),
-                    icon: Icon(Icons.calendar_today),
+                    icon: Icon(AppIcons.calendarToday),
                   ),
                 ],
                 selected: {_selectedType},

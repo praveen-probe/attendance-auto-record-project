@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../../core/services/attendance_computation_service.dart';
+import '../../shared/constants/app_icons.dart';
 
 class AttendanceHistoryScreen extends ConsumerStatefulWidget {
   const AttendanceHistoryScreen({super.key});
@@ -138,13 +139,13 @@ class _AttendanceSummary extends StatelessWidget {
             _HalfDayCard(
               title: 'Morning Block',
               status: morningStatus,
-              icon: Icons.wb_sunny,
+              icon: AppIcons.sunny,
             ),
             const SizedBox(height: 16),
             _HalfDayCard(
               title: 'Afternoon Block',
               status: afternoonStatus,
-              icon: Icons.wb_twilight,
+              icon: AppIcons.twilight,
             ),
             const SizedBox(height: 24),
             _OverallStatsCard(),

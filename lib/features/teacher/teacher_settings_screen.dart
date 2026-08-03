@@ -3,6 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/services/notification_service.dart';
 import '../auth/auth_notifier.dart';
+import '../../shared/constants/app_colors.dart';
+import '../../shared/constants/app_radius.dart';
+import '../../shared/constants/app_spacing.dart';
+import '../../shared/constants/app_typography.dart';
+import '../../shared/constants/app_icons.dart';
+import '../../shared/constants/app_shadows.dart';
+import '../../shared/widgets/app_dialogs.dart';
 
 class TeacherSettingsScreen extends ConsumerStatefulWidget {
   const TeacherSettingsScreen({super.key});
@@ -21,99 +28,138 @@ class _TeacherSettingsScreenState extends ConsumerState<TeacherSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         children: [
           _SectionHeader(title: 'Notifications'),
-          _SwitchTile(
-            title: 'Push Notifications',
-            subtitle: 'Receive attendance updates and reminders',
-            value: _notificationsEnabled,
-            onChanged: (value) {
-              setState(() => _notificationsEnabled = value);
-              _toggleNotifications(value);
-            },
+          _SettingsCard(
+            child: Column(
+              children: [
+                _SwitchTile(
+                  title: 'Push Notifications',
+                  subtitle: 'Receive attendance updates and reminders',
+                  value: _notificationsEnabled,
+                  onChanged: (value) {
+                    setState(() => _notificationsEnabled = value);
+                    _toggleNotifications(value);
+                  },
+                ),
+                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _SwitchTile(
+                  title: 'Sound',
+                  subtitle: 'Play sound for notifications',
+                  value: _soundEnabled,
+                  onChanged: (value) => setState(() => _soundEnabled = value),
+                ),
+                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _SwitchTile(
+                  title: 'Vibration',
+                  subtitle: 'Vibrate for notifications',
+                  value: _vibrationEnabled,
+                  onChanged: (value) => setState(() => _vibrationEnabled = value),
+                ),
+              ],
+            ),
           ),
-          _SwitchTile(
-            title: 'Sound',
-            subtitle: 'Play sound for notifications',
-            value: _soundEnabled,
-            onChanged: (value) {
-              setState(() => _soundEnabled = value);
-            },
-          ),
-          _SwitchTile(
-            title: 'Vibration',
-            subtitle: 'Vibrate for notifications',
-            value: _vibrationEnabled,
-            onChanged: (value) {
-              setState(() => _vibrationEnabled = value);
-            },
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: AppSpacing.sm),
+
           _SectionHeader(title: 'Class Automation'),
-          _SwitchTile(
-            title: 'Auto Start Class',
-            subtitle: 'Automatically start class when period begins',
-            value: _autoStartClass,
-            onChanged: (value) {
-              setState(() => _autoStartClass = value);
-            },
+          _SettingsCard(
+            child: Column(
+              children: [
+                _SwitchTile(
+                  title: 'Auto Start Class',
+                  subtitle: 'Automatically start class when period begins',
+                  value: _autoStartClass,
+                  onChanged: (value) => setState(() => _autoStartClass = value),
+                ),
+                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _SwitchTile(
+                  title: 'Auto End Class',
+                  subtitle: 'Automatically end class when period ends',
+                  value: _autoEndClass,
+                  onChanged: (value) => setState(() => _autoEndClass = value),
+                ),
+              ],
+            ),
           ),
-          _SwitchTile(
-            title: 'Auto End Class',
-            subtitle: 'Automatically end class when period ends',
-            value: _autoEndClass,
-            onChanged: (value) {
-              setState(() => _autoEndClass = value);
-            },
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: AppSpacing.sm),
+
           _SectionHeader(title: 'Account'),
-          _MenuTile(
-            title: 'Edit Profile',
-            icon: Icons.person,
-            onTap: () {
-              // Navigate to profile edit
-            },
+          _SettingsCard(
+            child: Column(
+              children: [
+                _MenuTile(
+                  title: 'Edit Profile',
+                  icon: AppIcons.person,
+                  onTap: () {
+                    // Navigate to profile edit
+                  },
+                ),
+                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _MenuTile(
+                  title: 'Change Password',
+                  icon: AppIcons.lock,
+                  onTap: () {
+                    // Navigate to password change
+                  },
+                ),
+              ],
+            ),
           ),
-          _MenuTile(
-            title: 'Change Password',
-            icon: Icons.lock,
-            onTap: () {
-              // Navigate to password change
-            },
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: AppSpacing.sm),
+
           _SectionHeader(title: 'About'),
-          _MenuTile(
-            title: 'App Version',
-            icon: Icons.info,
-            trailing: '1.0.0',
-            onTap: null,
+          _SettingsCard(
+            child: Column(
+              children: [
+                _MenuTile(
+                  title: 'App Version',
+                  icon: AppIcons.info,
+                  trailing: '1.0.0',
+                  onTap: null,
+                ),
+                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _MenuTile(
+                  title: 'Privacy Policy',
+                  icon: AppIcons.privacyTip,
+                  onTap: () {
+                    // Show privacy policy
+                  },
+                ),
+                const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _MenuTile(
+                  title: 'Terms of Service',
+                  icon: AppIcons.description,
+                  onTap: () {
+                    // Show terms of service
+                  },
+                ),
+              ],
+            ),
           ),
-          _MenuTile(
-            title: 'Privacy Policy',
-            icon: Icons.privacy_tip,
-            onTap: () {
-              // Show privacy policy
-            },
+          const SizedBox(height: AppSpacing.xxl),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _handleSignOut,
+                icon: const Icon(AppIcons.logout, size: 18),
+                label: const Text('Sign Out'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  shape: AppRadius.shapeLg,
+                ),
+              ),
+            ),
           ),
-          _MenuTile(
-            title: 'Terms of Service',
-            icon: Icons.description,
-            onTap: () {
-              // Show terms of service
-            },
-          ),
-          const Divider(height: 32),
-          _MenuTile(
-            title: 'Sign Out',
-            icon: Icons.logout,
-            iconColor: Colors.red,
-            textColor: Colors.red,
-            onTap: () => _handleSignOut(),
-          ),
+          const SizedBox(height: AppSpacing.xxxl),
         ],
       ),
     );
@@ -134,9 +180,7 @@ class _TeacherSettingsScreenState extends ConsumerState<TeacherSettingsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        AppSnackbar.show(context, 'Error: $e', isError: true);
       }
     }
   }
@@ -145,6 +189,7 @@ class _TeacherSettingsScreenState extends ConsumerState<TeacherSettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: AppRadius.shapeXxxl,
         title: const Text('Sign Out'),
         content: const Text('Are you sure you want to sign out?'),
         actions: [
@@ -154,7 +199,10 @@ class _TeacherSettingsScreenState extends ConsumerState<TeacherSettingsScreen> {
           ),
           ElevatedButton(
             onPressed: () => context.pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Sign Out'),
           ),
         ],
@@ -176,15 +224,30 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.sm),
       child: Text(
         title,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: Colors.grey.shade600,
-        ),
+        style: AppTypography.labelMedium.copyWith(letterSpacing: 0.5),
       ),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  final Widget child;
+
+  const _SettingsCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: AppRadius.radiusXl,
+        boxShadow: AppShadows.subtle,
+      ),
+      child: child,
     );
   }
 }
@@ -205,10 +268,13 @@ class _SwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwitchListTile(
-      title: Text(title),
-      subtitle: Text(subtitle),
+      title: Text(title, style: AppTypography.titleSmall),
+      subtitle: Text(subtitle, style: AppTypography.bodySmall),
       value: value,
       onChanged: onChanged,
+      activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+      shape: AppRadius.shapeMd,
     );
   }
 }
@@ -218,38 +284,38 @@ class _MenuTile extends StatelessWidget {
   final IconData icon;
   final String? trailing;
   final VoidCallback? onTap;
-  final Color? iconColor;
-  final Color? textColor;
 
   const _MenuTile({
     required this.title,
     required this.icon,
     this.trailing,
     this.onTap,
-    this.iconColor,
-    this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: iconColor),
-      title: Text(
-        title,
-        style: TextStyle(color: textColor),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppColors.primary.withValues(alpha: 0.08),
+          borderRadius: AppRadius.radiusSm,
+        ),
+        child: Icon(icon, color: AppColors.primary, size: 18),
       ),
+      title: Text(title, style: AppTypography.titleSmall),
       trailing: trailing != null
           ? Text(
               trailing!,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 14,
-              ),
+              style: AppTypography.bodySmall,
             )
           : onTap != null
-              ? const Icon(Icons.chevron_right)
+              ? const Icon(AppIcons.chevronRight, color: AppColors.mutedText, size: 20)
               : null,
       onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      shape: AppRadius.shapeMd,
     );
   }
 }

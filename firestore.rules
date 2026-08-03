@@ -64,11 +64,13 @@ service cloud.firestore {
     // student themself in real time, but final status is authoritative only
     // from the Cloud Function (Admin SDK bypasses rules, so this restriction
     // on `status` only limits what a *client* can write).
+    // Teachers and admins can write overrides and statuses.
     match /attendance_logs/{logId} {
       allow read: if isSignedIn();
-      allow create, update: if isSignedIn()
+      allow create, update: if (isSignedIn()
         && request.resource.data.studentId == request.auth.uid
-        && !('status' in request.resource.data);
+        && !('status' in request.resource.data))
+        || isTeacher() || isAdmin();
     }
 
     // od_requests/{requestId}
