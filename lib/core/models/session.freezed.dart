@@ -27,6 +27,14 @@ mixin _$Session {
   String get status => throw _privateConstructorUsedError;
   DateTime get startedAt => throw _privateConstructorUsedError;
   DateTime? get endedAt => throw _privateConstructorUsedError;
+  DateTime? get finalizedAt => throw _privateConstructorUsedError;
+  int? get presentCount => throw _privateConstructorUsedError;
+  int? get absentCount => throw _privateConstructorUsedError;
+  int? get odCount => throw _privateConstructorUsedError;
+  String? get subject => throw _privateConstructorUsedError;
+  String? get section => throw _privateConstructorUsedError;
+  String? get department => throw _privateConstructorUsedError;
+  String? get teacherId => throw _privateConstructorUsedError;
 
   /// Serializes this Session to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -49,6 +57,14 @@ abstract class $SessionCopyWith<$Res> {
     String status,
     DateTime startedAt,
     DateTime? endedAt,
+    DateTime? finalizedAt,
+    int? presentCount,
+    int? absentCount,
+    int? odCount,
+    String? subject,
+    String? section,
+    String? department,
+    String? teacherId,
   });
 }
 
@@ -73,6 +89,14 @@ class _$SessionCopyWithImpl<$Res, $Val extends Session>
     Object? status = null,
     Object? startedAt = null,
     Object? endedAt = freezed,
+    Object? finalizedAt = freezed,
+    Object? presentCount = freezed,
+    Object? absentCount = freezed,
+    Object? odCount = freezed,
+    Object? subject = freezed,
+    Object? section = freezed,
+    Object? department = freezed,
+    Object? teacherId = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -100,6 +124,38 @@ class _$SessionCopyWithImpl<$Res, $Val extends Session>
                 ? _value.endedAt
                 : endedAt // ignore: cast_nullable_to_non_nullable
                       as DateTime?,
+            finalizedAt: freezed == finalizedAt
+                ? _value.finalizedAt
+                : finalizedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            presentCount: freezed == presentCount
+                ? _value.presentCount
+                : presentCount // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            absentCount: freezed == absentCount
+                ? _value.absentCount
+                : absentCount // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            odCount: freezed == odCount
+                ? _value.odCount
+                : odCount // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            subject: freezed == subject
+                ? _value.subject
+                : subject // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            section: freezed == section
+                ? _value.section
+                : section // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            department: freezed == department
+                ? _value.department
+                : department // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            teacherId: freezed == teacherId
+                ? _value.teacherId
+                : teacherId // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -121,6 +177,14 @@ abstract class _$$SessionImplCopyWith<$Res> implements $SessionCopyWith<$Res> {
     String status,
     DateTime startedAt,
     DateTime? endedAt,
+    DateTime? finalizedAt,
+    int? presentCount,
+    int? absentCount,
+    int? odCount,
+    String? subject,
+    String? section,
+    String? department,
+    String? teacherId,
   });
 }
 
@@ -144,6 +208,14 @@ class __$$SessionImplCopyWithImpl<$Res>
     Object? status = null,
     Object? startedAt = null,
     Object? endedAt = freezed,
+    Object? finalizedAt = freezed,
+    Object? presentCount = freezed,
+    Object? absentCount = freezed,
+    Object? odCount = freezed,
+    Object? subject = freezed,
+    Object? section = freezed,
+    Object? department = freezed,
+    Object? teacherId = freezed,
   }) {
     return _then(
       _$SessionImpl(
@@ -171,6 +243,38 @@ class __$$SessionImplCopyWithImpl<$Res>
             ? _value.endedAt
             : endedAt // ignore: cast_nullable_to_non_nullable
                   as DateTime?,
+        finalizedAt: freezed == finalizedAt
+            ? _value.finalizedAt
+            : finalizedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        presentCount: freezed == presentCount
+            ? _value.presentCount
+            : presentCount // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        absentCount: freezed == absentCount
+            ? _value.absentCount
+            : absentCount // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        odCount: freezed == odCount
+            ? _value.odCount
+            : odCount // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        subject: freezed == subject
+            ? _value.subject
+            : subject // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        section: freezed == section
+            ? _value.section
+            : section // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        department: freezed == department
+            ? _value.department
+            : department // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        teacherId: freezed == teacherId
+            ? _value.teacherId
+            : teacherId // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -186,6 +290,14 @@ class _$SessionImpl implements _Session {
     required this.status,
     required this.startedAt,
     this.endedAt,
+    this.finalizedAt,
+    this.presentCount,
+    this.absentCount,
+    this.odCount,
+    this.subject,
+    this.section,
+    this.department,
+    this.teacherId,
   });
 
   factory _$SessionImpl.fromJson(Map<String, dynamic> json) =>
@@ -203,10 +315,26 @@ class _$SessionImpl implements _Session {
   final DateTime startedAt;
   @override
   final DateTime? endedAt;
+  @override
+  final DateTime? finalizedAt;
+  @override
+  final int? presentCount;
+  @override
+  final int? absentCount;
+  @override
+  final int? odCount;
+  @override
+  final String? subject;
+  @override
+  final String? section;
+  @override
+  final String? department;
+  @override
+  final String? teacherId;
 
   @override
   String toString() {
-    return 'Session(sessionId: $sessionId, zoneId: $zoneId, date: $date, status: $status, startedAt: $startedAt, endedAt: $endedAt)';
+    return 'Session(sessionId: $sessionId, zoneId: $zoneId, date: $date, status: $status, startedAt: $startedAt, endedAt: $endedAt, finalizedAt: $finalizedAt, presentCount: $presentCount, absentCount: $absentCount, odCount: $odCount, subject: $subject, section: $section, department: $department, teacherId: $teacherId)';
   }
 
   @override
@@ -221,7 +349,20 @@ class _$SessionImpl implements _Session {
             (identical(other.status, status) || other.status == status) &&
             (identical(other.startedAt, startedAt) ||
                 other.startedAt == startedAt) &&
-            (identical(other.endedAt, endedAt) || other.endedAt == endedAt));
+            (identical(other.endedAt, endedAt) || other.endedAt == endedAt) &&
+            (identical(other.finalizedAt, finalizedAt) ||
+                other.finalizedAt == finalizedAt) &&
+            (identical(other.presentCount, presentCount) ||
+                other.presentCount == presentCount) &&
+            (identical(other.absentCount, absentCount) ||
+                other.absentCount == absentCount) &&
+            (identical(other.odCount, odCount) || other.odCount == odCount) &&
+            (identical(other.subject, subject) || other.subject == subject) &&
+            (identical(other.section, section) || other.section == section) &&
+            (identical(other.department, department) ||
+                other.department == department) &&
+            (identical(other.teacherId, teacherId) ||
+                other.teacherId == teacherId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -234,6 +375,14 @@ class _$SessionImpl implements _Session {
     status,
     startedAt,
     endedAt,
+    finalizedAt,
+    presentCount,
+    absentCount,
+    odCount,
+    subject,
+    section,
+    department,
+    teacherId,
   );
 
   /// Create a copy of Session
@@ -258,6 +407,14 @@ abstract class _Session implements Session {
     required final String status,
     required final DateTime startedAt,
     final DateTime? endedAt,
+    final DateTime? finalizedAt,
+    final int? presentCount,
+    final int? absentCount,
+    final int? odCount,
+    final String? subject,
+    final String? section,
+    final String? department,
+    final String? teacherId,
   }) = _$SessionImpl;
 
   factory _Session.fromJson(Map<String, dynamic> json) = _$SessionImpl.fromJson;
@@ -274,6 +431,22 @@ abstract class _Session implements Session {
   DateTime get startedAt;
   @override
   DateTime? get endedAt;
+  @override
+  DateTime? get finalizedAt;
+  @override
+  int? get presentCount;
+  @override
+  int? get absentCount;
+  @override
+  int? get odCount;
+  @override
+  String? get subject;
+  @override
+  String? get section;
+  @override
+  String? get department;
+  @override
+  String? get teacherId;
 
   /// Create a copy of Session
   /// with the given fields replaced by the non-null parameter values.

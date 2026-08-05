@@ -5,6 +5,10 @@ import '../models/zone.dart';
 import '../models/session.dart';
 import '../models/attendance_log.dart';
 import '../models/od_request.dart';
+import '../models/department.dart';
+import '../models/academic_structure.dart';
+import '../models/timetable_entry.dart';
+import '../models/app_notification.dart';
 
 class FirebaseService {
   static final FirebaseService _instance = FirebaseService._internal();
@@ -340,5 +344,373 @@ class FirebaseService {
         .map((snapshot) => snapshot.docs
             .map((doc) => AttendanceLog.fromJson(doc.data()))
             .toList());
+  }
+
+  // ─── User Management (Phase 1) ──────────────────────────────────────────
+
+  Future<void> updateUser(User user) async {
+    try {
+      await _firestore.collection('users').doc(user.uid).update(user.toJson());
+    } catch (e) {
+      throw Exception('Error updating user: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteUser(String userId) async {
+    try {
+      await _firestore.collection('users').doc(userId).delete();
+    } catch (e) {
+      throw Exception('Error deleting user: ${e.toString()}');
+    }
+  }
+
+  Future<void> setUserStatus(String userId, String status) async {
+    try {
+      await _firestore.collection('users').doc(userId).set(
+        {'status': status},
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      throw Exception('Error updating user status: ${e.toString()}');
+    }
+  }
+
+  Stream<List<User>> getUsersStream({
+    String? roleFilter,
+    String? departmentFilter,
+    String? statusFilter,
+    int limit = 20,
+    DocumentSnapshot? startAfter,
+  }) {
+    Query query = _firestore.collection('users').limit(limit);
+    if (roleFilter != null && roleFilter != 'all') {
+      query = query.where('role', isEqualTo: roleFilter);
+    }
+    if (departmentFilter != null && departmentFilter != 'all') {
+      query = query.where('department', isEqualTo: departmentFilter);
+    }
+    if (statusFilter != null && statusFilter != 'all') {
+      query = query.where('status', isEqualTo: statusFilter);
+    }
+    if (startAfter != null) {
+      query = query.startAfterDocument(startAfter);
+    }
+    return query.snapshots().map((snapshot) => snapshot.docs
+        .map((doc) => User.fromJson(doc.data() as Map<String, dynamic>))
+        .toList());
+  }
+
+  Stream<List<User>> getAllUsersStream() {
+    return _firestore.collection('users').snapshots().map((snapshot) => snapshot.docs
+        .map((doc) => User.fromJson(doc.data()))
+        .toList());
+  }
+
+  // ─── Department CRUD (Phase 2) ───────────────────────────────────────────
+
+  Future<void> createDepartment(Department department) async {
+    try {
+      final ref = _firestore.collection('departments').doc();
+      await ref.set(department.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating department: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Department>> getDepartments() {
+    return _firestore
+        .collection('departments')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Department.fromJson(doc.data()))
+            .toList());
+  }
+
+  Future<void> updateDepartment(Department department) async {
+    try {
+      await _firestore.collection('departments').doc(department.id).update(department.toJson());
+    } catch (e) {
+      throw Exception('Error updating department: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteDepartment(String id) async {
+    try {
+      await _firestore.collection('departments').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting department: ${e.toString()}');
+    }
+  }
+
+  // ─── Academic Structure CRUD (Phase 3) ──────────────────────────────────
+
+  Future<void> createAcademicYear(AcademicYear year) async {
+    try {
+      final ref = _firestore.collection('academic_years').doc();
+      await ref.set(year.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating academic year: ${e.toString()}');
+    }
+  }
+
+  Stream<List<AcademicYear>> getAcademicYears() {
+    return _firestore
+        .collection('academic_years')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => AcademicYear.fromJson(doc.data()))
+            .toList());
+  }
+
+  Future<void> updateAcademicYear(AcademicYear year) async {
+    try {
+      await _firestore.collection('academic_years').doc(year.id).update(year.toJson());
+    } catch (e) {
+      throw Exception('Error updating academic year: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteAcademicYear(String id) async {
+    try {
+      await _firestore.collection('academic_years').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting academic year: ${e.toString()}');
+    }
+  }
+
+  Future<void> createSemester(Semester semester) async {
+    try {
+      final ref = _firestore.collection('semesters').doc();
+      await ref.set(semester.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating semester: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Semester>> getSemesters() {
+    return _firestore
+        .collection('semesters')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Semester.fromJson(doc.data()))
+            .toList());
+  }
+
+  Future<void> updateSemester(Semester semester) async {
+    try {
+      await _firestore.collection('semesters').doc(semester.id).update(semester.toJson());
+    } catch (e) {
+      throw Exception('Error updating semester: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteSemester(String id) async {
+    try {
+      await _firestore.collection('semesters').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting semester: ${e.toString()}');
+    }
+  }
+
+  Future<void> createSection(Section section) async {
+    try {
+      final ref = _firestore.collection('sections').doc();
+      await ref.set(section.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating section: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Section>> getSections() {
+    return _firestore
+        .collection('sections')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Section.fromJson(doc.data()))
+            .toList());
+  }
+
+  Future<void> updateSection(Section section) async {
+    try {
+      await _firestore.collection('sections').doc(section.id).update(section.toJson());
+    } catch (e) {
+      throw Exception('Error updating section: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteSection(String id) async {
+    try {
+      await _firestore.collection('sections').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting section: ${e.toString()}');
+    }
+  }
+
+  // ─── Timetable CRUD (Phase 4) ────────────────────────────────────────────
+
+  Future<void> createTimetableEntry(TimetableEntry entry) async {
+    try {
+      final ref = _firestore.collection('timetable').doc();
+      await ref.set(entry.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating timetable entry: ${e.toString()}');
+    }
+  }
+
+  Future<void> createTimetableEntries(List<TimetableEntry> entries) async {
+    try {
+      final batch = _firestore.batch();
+      for (final entry in entries) {
+        final ref = _firestore.collection('timetable').doc();
+        batch.set(ref, entry.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+      }
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Error creating timetable entries: ${e.toString()}');
+    }
+  }
+
+  Stream<List<TimetableEntry>> getTimetableEntries({
+    String? department,
+    String? year,
+    String? section,
+    String? dayOfWeek,
+  }) {
+    Query query = _firestore.collection('timetable');
+    if (department != null) query = query.where('department', isEqualTo: department);
+    if (year != null) query = query.where('year', isEqualTo: year);
+    if (section != null) query = query.where('section', isEqualTo: section);
+    if (dayOfWeek != null) query = query.where('dayOfWeek', isEqualTo: dayOfWeek);
+    return query.snapshots().map((snapshot) => snapshot.docs
+        .map((doc) => TimetableEntry.fromJson(doc.data() as Map<String, dynamic>))
+        .toList());
+  }
+
+  Future<void> updateTimetableEntry(TimetableEntry entry) async {
+    try {
+      await _firestore.collection('timetable').doc(entry.id).update(entry.toJson());
+    } catch (e) {
+      throw Exception('Error updating timetable entry: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteTimetableEntry(String id) async {
+    try {
+      await _firestore.collection('timetable').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting timetable entry: ${e.toString()}');
+    }
+  }
+
+  // ─── Notification CRUD (Phase 9) ─────────────────────────────────────────
+
+  Future<void> createNotification(AppNotification notification) async {
+    try {
+      final ref = _firestore.collection('notifications').doc();
+      await ref.set(notification.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating notification: ${e.toString()}');
+    }
+  }
+
+  Stream<List<AppNotification>> getNotifications(String userId) {
+    return _firestore
+        .collection('notifications')
+        .where('userId', isEqualTo: userId)
+        .orderBy('createdAt', descending: true)
+        .limit(50)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => AppNotification.fromJson(doc.data()))
+            .toList());
+  }
+
+  Stream<int> getUnreadNotificationCount(String userId) {
+    return _firestore
+        .collection('notifications')
+        .where('userId', isEqualTo: userId)
+        .where('read', isEqualTo: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
+  }
+
+  Future<void> markNotificationRead(String notificationId) async {
+    try {
+      await _firestore.collection('notifications').doc(notificationId).set(
+        {'read': true},
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      throw Exception('Error marking notification read: ${e.toString()}');
+    }
+  }
+
+  Future<void> markAllNotificationsRead(String userId) async {
+    try {
+      final batch = _firestore.batch();
+      final snapshot = await _firestore
+          .collection('notifications')
+          .where('userId', isEqualTo: userId)
+          .where('read', isEqualTo: false)
+          .get();
+      for (final doc in snapshot.docs) {
+        batch.update(doc.reference, {'read': true});
+      }
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Error marking all notifications read: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteNotification(String notificationId) async {
+    try {
+      await _firestore.collection('notifications').doc(notificationId).delete();
+    } catch (e) {
+      throw Exception('Error deleting notification: ${e.toString()}');
+    }
+  }
+
+  // ─── Attendance Queries (Phase 7) ────────────────────────────────────────
+
+  Stream<List<AttendanceLog>> getAttendanceLogsByStudentAll(String studentId) {
+    return _firestore
+        .collection('attendance_logs')
+        .where('studentId', isEqualTo: studentId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => AttendanceLog.fromJson(doc.data()))
+            .toList());
+  }
+
+  Stream<List<Session>> getSessionsByTeacher(String teacherId) {
+    return _firestore
+        .collection('sessions')
+        .where('teacherId', isEqualTo: teacherId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Session.fromJson(doc.data()))
+            .toList());
+  }
+
+  Stream<List<Session>> getAllSessions() {
+    return _firestore
+        .collection('sessions')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Session.fromJson(doc.data()))
+            .toList());
+  }
+
+  // ─── Zone enable/disable (Phase 5) ───────────────────────────────────────
+
+  Future<void> setZoneEnabled(String zoneId, bool enabled) async {
+    try {
+      await _firestore.collection('zones').doc(zoneId).set(
+        {'enabled': enabled},
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      throw Exception('Error updating zone status: ${e.toString()}');
+    }
   }
 }

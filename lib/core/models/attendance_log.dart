@@ -12,6 +12,10 @@ class AttendanceLog with _$AttendanceLog {
     required DateTime firstConnectedAt,
     DateTime? lastSeenAt,
     required int totalConnectedMinutes,
+    int? longestDisconnectMinutes,
+    bool? isOverridden,
+    String? overriddenBy,
+    String? overrideReason,
   }) = _AttendanceLog;
 
   factory AttendanceLog.fromJson(Map<String, dynamic> json) => _$AttendanceLogFromJson(json);

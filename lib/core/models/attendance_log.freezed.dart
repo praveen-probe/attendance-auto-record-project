@@ -27,6 +27,10 @@ mixin _$AttendanceLog {
   DateTime get firstConnectedAt => throw _privateConstructorUsedError;
   DateTime? get lastSeenAt => throw _privateConstructorUsedError;
   int get totalConnectedMinutes => throw _privateConstructorUsedError;
+  int? get longestDisconnectMinutes => throw _privateConstructorUsedError;
+  bool? get isOverridden => throw _privateConstructorUsedError;
+  String? get overriddenBy => throw _privateConstructorUsedError;
+  String? get overrideReason => throw _privateConstructorUsedError;
 
   /// Serializes this AttendanceLog to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -52,6 +56,10 @@ abstract class $AttendanceLogCopyWith<$Res> {
     DateTime firstConnectedAt,
     DateTime? lastSeenAt,
     int totalConnectedMinutes,
+    int? longestDisconnectMinutes,
+    bool? isOverridden,
+    String? overriddenBy,
+    String? overrideReason,
   });
 }
 
@@ -76,6 +84,10 @@ class _$AttendanceLogCopyWithImpl<$Res, $Val extends AttendanceLog>
     Object? firstConnectedAt = null,
     Object? lastSeenAt = freezed,
     Object? totalConnectedMinutes = null,
+    Object? longestDisconnectMinutes = freezed,
+    Object? isOverridden = freezed,
+    Object? overriddenBy = freezed,
+    Object? overrideReason = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -103,6 +115,22 @@ class _$AttendanceLogCopyWithImpl<$Res, $Val extends AttendanceLog>
                 ? _value.totalConnectedMinutes
                 : totalConnectedMinutes // ignore: cast_nullable_to_non_nullable
                       as int,
+            longestDisconnectMinutes: freezed == longestDisconnectMinutes
+                ? _value.longestDisconnectMinutes
+                : longestDisconnectMinutes // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            isOverridden: freezed == isOverridden
+                ? _value.isOverridden
+                : isOverridden // ignore: cast_nullable_to_non_nullable
+                      as bool?,
+            overriddenBy: freezed == overriddenBy
+                ? _value.overriddenBy
+                : overriddenBy // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            overrideReason: freezed == overrideReason
+                ? _value.overrideReason
+                : overrideReason // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -125,6 +153,10 @@ abstract class _$$AttendanceLogImplCopyWith<$Res>
     DateTime firstConnectedAt,
     DateTime? lastSeenAt,
     int totalConnectedMinutes,
+    int? longestDisconnectMinutes,
+    bool? isOverridden,
+    String? overriddenBy,
+    String? overrideReason,
   });
 }
 
@@ -148,6 +180,10 @@ class __$$AttendanceLogImplCopyWithImpl<$Res>
     Object? firstConnectedAt = null,
     Object? lastSeenAt = freezed,
     Object? totalConnectedMinutes = null,
+    Object? longestDisconnectMinutes = freezed,
+    Object? isOverridden = freezed,
+    Object? overriddenBy = freezed,
+    Object? overrideReason = freezed,
   }) {
     return _then(
       _$AttendanceLogImpl(
@@ -175,6 +211,22 @@ class __$$AttendanceLogImplCopyWithImpl<$Res>
             ? _value.totalConnectedMinutes
             : totalConnectedMinutes // ignore: cast_nullable_to_non_nullable
                   as int,
+        longestDisconnectMinutes: freezed == longestDisconnectMinutes
+            ? _value.longestDisconnectMinutes
+            : longestDisconnectMinutes // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        isOverridden: freezed == isOverridden
+            ? _value.isOverridden
+            : isOverridden // ignore: cast_nullable_to_non_nullable
+                  as bool?,
+        overriddenBy: freezed == overriddenBy
+            ? _value.overriddenBy
+            : overriddenBy // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        overrideReason: freezed == overrideReason
+            ? _value.overrideReason
+            : overrideReason // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -190,6 +242,10 @@ class _$AttendanceLogImpl implements _AttendanceLog {
     required this.firstConnectedAt,
     this.lastSeenAt,
     required this.totalConnectedMinutes,
+    this.longestDisconnectMinutes,
+    this.isOverridden,
+    this.overriddenBy,
+    this.overrideReason,
   });
 
   factory _$AttendanceLogImpl.fromJson(Map<String, dynamic> json) =>
@@ -207,10 +263,18 @@ class _$AttendanceLogImpl implements _AttendanceLog {
   final DateTime? lastSeenAt;
   @override
   final int totalConnectedMinutes;
+  @override
+  final int? longestDisconnectMinutes;
+  @override
+  final bool? isOverridden;
+  @override
+  final String? overriddenBy;
+  @override
+  final String? overrideReason;
 
   @override
   String toString() {
-    return 'AttendanceLog(sessionId: $sessionId, studentId: $studentId, status: $status, firstConnectedAt: $firstConnectedAt, lastSeenAt: $lastSeenAt, totalConnectedMinutes: $totalConnectedMinutes)';
+    return 'AttendanceLog(sessionId: $sessionId, studentId: $studentId, status: $status, firstConnectedAt: $firstConnectedAt, lastSeenAt: $lastSeenAt, totalConnectedMinutes: $totalConnectedMinutes, longestDisconnectMinutes: $longestDisconnectMinutes, isOverridden: $isOverridden, overriddenBy: $overriddenBy, overrideReason: $overrideReason)';
   }
 
   @override
@@ -228,7 +292,18 @@ class _$AttendanceLogImpl implements _AttendanceLog {
             (identical(other.lastSeenAt, lastSeenAt) ||
                 other.lastSeenAt == lastSeenAt) &&
             (identical(other.totalConnectedMinutes, totalConnectedMinutes) ||
-                other.totalConnectedMinutes == totalConnectedMinutes));
+                other.totalConnectedMinutes == totalConnectedMinutes) &&
+            (identical(
+                  other.longestDisconnectMinutes,
+                  longestDisconnectMinutes,
+                ) ||
+                other.longestDisconnectMinutes == longestDisconnectMinutes) &&
+            (identical(other.isOverridden, isOverridden) ||
+                other.isOverridden == isOverridden) &&
+            (identical(other.overriddenBy, overriddenBy) ||
+                other.overriddenBy == overriddenBy) &&
+            (identical(other.overrideReason, overrideReason) ||
+                other.overrideReason == overrideReason));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -241,6 +316,10 @@ class _$AttendanceLogImpl implements _AttendanceLog {
     firstConnectedAt,
     lastSeenAt,
     totalConnectedMinutes,
+    longestDisconnectMinutes,
+    isOverridden,
+    overriddenBy,
+    overrideReason,
   );
 
   /// Create a copy of AttendanceLog
@@ -265,6 +344,10 @@ abstract class _AttendanceLog implements AttendanceLog {
     required final DateTime firstConnectedAt,
     final DateTime? lastSeenAt,
     required final int totalConnectedMinutes,
+    final int? longestDisconnectMinutes,
+    final bool? isOverridden,
+    final String? overriddenBy,
+    final String? overrideReason,
   }) = _$AttendanceLogImpl;
 
   factory _AttendanceLog.fromJson(Map<String, dynamic> json) =
@@ -282,6 +365,14 @@ abstract class _AttendanceLog implements AttendanceLog {
   DateTime? get lastSeenAt;
   @override
   int get totalConnectedMinutes;
+  @override
+  int? get longestDisconnectMinutes;
+  @override
+  bool? get isOverridden;
+  @override
+  String? get overriddenBy;
+  @override
+  String? get overrideReason;
 
   /// Create a copy of AttendanceLog
   /// with the given fields replaced by the non-null parameter values.

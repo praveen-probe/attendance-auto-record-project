@@ -403,11 +403,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         actions: [
           IconButton(
             icon: const Icon(AppIcons.notifications),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon')),
-              );
-            },
+            onPressed: () => context.push('/student/notifications'),
           ),
           IconButton(
             icon: const Icon(AppIcons.settings),

@@ -93,5 +93,48 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+
+    // ─── New collections for production completion ──────────────────────
+
+    // departments/{departmentId} — admin-managed, readable by all signed-in users
+    match /departments/{departmentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // academic_years/{yearId} — admin-managed
+    match /academic_years/{yearId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // semesters/{semesterId} — admin-managed
+    match /semesters/{semesterId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // sections/{sectionId} — admin-managed
+    match /sections/{sectionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // timetable/{entryId} — admin-managed timetable entries
+    match /timetable/{entryId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // notifications/{notificationId} — user can read/delete their own notifications
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid
+                    || isTeacher() || isAdmin();
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid
+                    || isTeacher() || isAdmin();
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid
+                    || isAdmin();
+    }
   }
 }

@@ -16,6 +16,11 @@ _$AttendanceLogImpl _$$AttendanceLogImplFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['lastSeenAt'] as String),
       totalConnectedMinutes: (json['totalConnectedMinutes'] as num).toInt(),
+      longestDisconnectMinutes: (json['longestDisconnectMinutes'] as num?)
+          ?.toInt(),
+      isOverridden: json['isOverridden'] as bool?,
+      overriddenBy: json['overriddenBy'] as String?,
+      overrideReason: json['overrideReason'] as String?,
     );
 
 Map<String, dynamic> _$$AttendanceLogImplToJson(_$AttendanceLogImpl instance) =>
@@ -26,4 +31,8 @@ Map<String, dynamic> _$$AttendanceLogImplToJson(_$AttendanceLogImpl instance) =>
       'firstConnectedAt': instance.firstConnectedAt.toIso8601String(),
       'lastSeenAt': instance.lastSeenAt?.toIso8601String(),
       'totalConnectedMinutes': instance.totalConnectedMinutes,
+      'longestDisconnectMinutes': instance.longestDisconnectMinutes,
+      'isOverridden': instance.isOverridden,
+      'overriddenBy': instance.overriddenBy,
+      'overrideReason': instance.overrideReason,
     };

@@ -2,8 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models/zone.dart';
+import '../../core/models/department.dart';
 import '../../core/services/firebase_service.dart';
+import '../../shared/constants/app_colors.dart';
 import '../../shared/constants/app_icons.dart';
+import '../../shared/widgets/app_states.dart';
+import '../../shared/widgets/app_dialogs.dart';
+
+final zonesProvider = StreamProvider<List<Zone>>((ref) {
+  return FirebaseService().getZones();
+});
+
+final departmentsProvider = StreamProvider<List<Department>>((ref) {
+  return FirebaseService().getDepartments();
+});
 
 class ZoneScreen extends ConsumerStatefulWidget {
   const ZoneScreen({super.key});
@@ -13,317 +25,154 @@ class ZoneScreen extends ConsumerStatefulWidget {
 }
 
 class _ZoneScreenState extends ConsumerState<ZoneScreen> {
-  String _selectedDay = 'All';
-  String _selectedSection = 'All';
-
-  final List<String> _days = ['All', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  final List<String> _sections = ['All', 'A', 'B', 'C', 'D'];
+  String _selectedDepartment = 'all';
+  String _selectedStatus = 'all';
+  final List<String> _departments = ['all'];
 
   @override
   Widget build(BuildContext context) {
+    final zonesAsync = ref.watch(zonesProvider);
+    final departmentsAsync = ref.watch(departmentsProvider);
+
+    _departments.clear();
+    _departments.add('all');
+    _departments.addAll(departmentsAsync.value?.map((d) => d.name).toList() ?? []);
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Zone Configuration'),
+        title: const Text('Zone Management'),
         actions: [
           IconButton(
             icon: const Icon(AppIcons.refresh),
-            onPressed: () => setState(() {}),
+            onPressed: () => ref.invalidate(zonesProvider),
             tooltip: 'Refresh',
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            _FilterBar(
-              selectedDay: _selectedDay,
-              selectedSection: _selectedSection,
-              days: _days,
-              sections: _sections,
-              onDayChanged: (day) => setState(() => _selectedDay = day),
-              onSectionChanged: (section) => setState(() => _selectedSection = section),
-            ),
-            const SizedBox(height: 16),
-            Expanded(child: _ZoneList(selectedDay: _selectedDay, selectedSection: _selectedSection)),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Create Zone',
-        onPressed: () => _showCreateZoneDialog(context),
-        child: const Icon(AppIcons.add),
-      ),
-    );
-  }
-
-  void _showCreateZoneDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => _ZoneCreateDialog(),
-    );
-  }
-}
-
-class _FilterBar extends StatelessWidget {
-  final String selectedDay;
-  final String selectedSection;
-  final List<String> days;
-  final List<String> sections;
-  final ValueChanged<String> onDayChanged;
-  final ValueChanged<String> onSectionChanged;
-
-  const _FilterBar({
-    required this.selectedDay,
-    required this.selectedSection,
-    required this.days,
-    required this.sections,
-    required this.onDayChanged,
-    required this.onSectionChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: DropdownButtonFormField<String>(
-            initialValue: selectedDay,
-            decoration: const InputDecoration(
-              labelText: 'Filter by Day',
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
-            items: days.map((day) {
-              return DropdownMenuItem(value: day, child: Text(day));
-            }).toList(),
-            onChanged: (value) => onDayChanged(value!),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: DropdownButtonFormField<String>(
-            initialValue: selectedSection,
-            decoration: const InputDecoration(
-              labelText: 'Filter by Section',
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
-            items: sections.map((section) {
-              return DropdownMenuItem(value: section, child: Text(section));
-            }).toList(),
-            onChanged: (value) => onSectionChanged(value!),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ZoneCreateDialog extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final formKey = GlobalKey<FormState>();
-    final sectionController = TextEditingController();
-    final teacherIdController = TextEditingController();
-    final periodNoController = TextEditingController(text: '1');
-    final dayController = TextEditingController();
-    final startTimeController = TextEditingController();
-    final endTimeController = TextEditingController();
-    final studentWhitelistController = TextEditingController();
-    final backupTeachersController = TextEditingController();
-
-    return AlertDialog(
-      title: const Text('Create New Zone'),
-      content: SingleChildScrollView(
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: sectionController,
-                decoration: const InputDecoration(labelText: 'Section'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
-              TextFormField(
-                controller: teacherIdController,
-                decoration: const InputDecoration(labelText: 'Teacher ID'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
-              TextFormField(
-                controller: periodNoController,
-                decoration: const InputDecoration(labelText: 'Period Number'),
-                keyboardType: TextInputType.number,
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
-              TextFormField(
-                controller: dayController,
-                decoration: const InputDecoration(labelText: 'Day of Week (Monday, etc.)'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
-              TextFormField(
-                controller: startTimeController,
-                decoration: const InputDecoration(labelText: 'Start Time (HH:MM)'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
-              TextFormField(
-                controller: endTimeController,
-                decoration: const InputDecoration(labelText: 'End Time (HH:MM)'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
-              TextFormField(
-                controller: studentWhitelistController,
-                decoration: const InputDecoration(
-                  labelText: 'Student IDs (comma-separated)',
-                  helperText: 'Optional: Leave empty for no whitelist',
-                ),
-                maxLines: 2,
-              ),
-              TextFormField(
-                controller: backupTeachersController,
-                decoration: const InputDecoration(
-                  labelText: 'Backup Teachers (comma-separated)',
-                  helperText: 'Optional: Leave empty for no backup chain',
-                ),
-                maxLines: 2,
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => context.pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            if (formKey.currentState?.validate() ?? false) {
-              final studentWhitelist = studentWhitelistController.text
-                  .split(',')
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty)
-                  .toList();
-              final backupTeachers = backupTeachersController.text
-                  .split(',')
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty)
-                  .toList();
-
-              final zone = Zone(
-                zoneId: '',
-                section: sectionController.text,
-                assignedTeacherId: teacherIdController.text,
-                periodNo: int.parse(periodNoController.text),
-                dayOfWeek: dayController.text,
-                startTime: startTimeController.text,
-                endTime: endTimeController.text,
-                studentWhitelist: studentWhitelist,
-                backupTeacherOrder: backupTeachers,
-              );
-
-              FirebaseService().createZone(zone).then((_) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Zone created successfully')),
-                );
-                context.pop();
-              }).catchError((error) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Error creating zone: $error')),
-                );
-              });
-            }
-          },
-          child: const Text('Create'),
-        ),
-      ],
-    );
-  }
-}
-
-class _ZoneList extends ConsumerWidget {
-  final String selectedDay;
-  final String selectedSection;
-
-  const _ZoneList({
-    required this.selectedDay,
-    required this.selectedSection,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final zonesStream = FirebaseService().getZones();
-
-    return StreamBuilder<List<Zone>>(
-      stream: zonesStream,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
-        final allZones = snapshot.data ?? [];
-
-        // Apply filters
-        final filteredZones = allZones.where((zone) {
-          final dayMatch = selectedDay == 'All' || zone.dayOfWeek == selectedDay;
-          final sectionMatch = selectedSection == 'All' || zone.section == selectedSection;
-          return dayMatch && sectionMatch;
-        }).toList();
-
-        if (filteredZones.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+      body: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            color: AppColors.card,
+            child: Row(
               children: [
-                Icon(AppIcons.inbox, size: 64, color: Colors.grey.shade400),
-                const SizedBox(height: 16),
-                Text(
-                  'No zones found',
-                  style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+                Expanded(
+                  child: _FilterDropdown(
+                    label: 'Department',
+                    value: _selectedDepartment,
+                    items: _departments,
+                    onChanged: (v) => setState(() => _selectedDepartment = v),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FilterDropdown(
+                    label: 'Status',
+                    value: _selectedStatus,
+                    items: const ['all', 'active', 'disabled'],
+                    onChanged: (v) => setState(() => _selectedStatus = v),
+                  ),
                 ),
               ],
             ),
-          );
-        }
-
-        return ListView.builder(
-          itemCount: filteredZones.length,
-          itemBuilder: (context, index) {
-            final zone = filteredZones[index];
-            return Card(
-              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-              child: ListTile(
-                title: Text('${zone.section} - Period ${zone.periodNo}'),
-                subtitle: Text('${zone.dayOfWeek}, ${zone.startTime} - ${zone.endTime}'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(AppIcons.copy, color: Colors.blue),
-                      onPressed: () => _duplicateZone(context, zone),
-                      tooltip: 'Duplicate Zone',
-                    ),
-                    IconButton(
-                      icon: const Icon(AppIcons.edit),
-                      onPressed: () => _editZone(context, zone),
-                    ),
-                    IconButton(
-                      icon: const Icon(AppIcons.delete, color: Colors.red),
-                      onPressed: () => _deleteZone(context, zone.zoneId),
-                    ),
-                  ],
-                ),
+          ),
+          Expanded(
+            child: zonesAsync.when(
+              loading: () => const LoadingIndicator(message: 'Loading zones...'),
+              error: (err, _) => ErrorState(
+                message: 'Error loading zones: $err',
+                onRetry: () => ref.invalidate(zonesProvider),
               ),
-            );
-          },
-        );
-      },
+              data: (zones) {
+                final filtered = zones.where((zone) {
+                  final deptName = departmentsAsync.value?.firstWhere(
+                    (d) => d.id == zone.department,
+                    orElse: () => Department(id: 'unknown', name: 'Unknown', code: 'UNK'),
+                  ).name ?? 'Unknown';
+
+                  final deptMatch = _selectedDepartment == 'all' || deptName == _selectedDepartment;
+                  final statusMatch = _selectedStatus == 'all' || (zone.enabled ? 'active' : 'disabled') == _selectedStatus;
+                  return deptMatch && statusMatch;
+                }).toList();
+
+                if (filtered.isEmpty) {
+                  return const EmptyState(
+                    message: 'No zones found',
+                    subtitle: 'Create a zone to get started',
+                    icon: AppIcons.location,
+                  );
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final zone = filtered[index];
+                    final deptName = departmentsAsync.value?.firstWhere(
+                      (d) => d.id == zone.department,
+                      orElse: () => Department(id: 'unknown', name: 'Unknown', code: 'UNK'),
+                    ).name ?? 'Unknown';
+
+                    return _ZoneCard(
+                      zone: zone,
+                      departmentName: deptName,
+                      onEdit: () => _showZoneDialog(context, zone),
+                      onDelete: () => _deleteZone(context, zone),
+                      onToggleStatus: () => _toggleZoneStatus(context, zone),
+                      onDuplicate: () => _duplicateZone(context, zone),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showZoneDialog(context, null),
+        icon: const Icon(AppIcons.add),
+        label: const Text('Create Zone'),
+      ),
     );
+  }
+
+  void _showZoneDialog(BuildContext context, Zone? zone) {
+    showDialog(
+      context: context,
+      builder: (context) => _ZoneFormDialog(
+        zone: zone,
+        departments: ref.read(departmentsProvider).value ?? [],
+      ),
+    );
+  }
+
+  void _deleteZone(BuildContext context, Zone zone) {
+    showDialog(
+      context: context,
+      builder: (context) => DeleteDialog(
+        title: 'Delete Zone',
+        message: 'Are you sure you want to delete ${zone.section} - Period ${zone.periodNo}?',
+        onDelete: () async {
+          try {
+            await FirebaseService().deleteZone(zone.zoneId);
+            if (context.mounted) AppSnackbar.show(context, 'Zone deleted');
+          } catch (e) {
+            if (context.mounted) AppSnackbar.show(context, 'Error: $e', isError: true);
+          }
+        },
+      ),
+    );
+  }
+
+  Future<void> _toggleZoneStatus(BuildContext context, Zone zone) async {
+    try {
+      final newEnabled = !zone.enabled;
+      await FirebaseService().updateZone(zone.copyWith(enabled: newEnabled));
+      if (context.mounted) AppSnackbar.show(context, 'Zone ${newEnabled ? 'enabled' : 'disabled'}');
+    } catch (e) {
+      if (context.mounted) AppSnackbar.show(context, 'Error: $e', isError: true);
+    }
   }
 
   Future<void> _duplicateZone(BuildContext context, Zone zone) async {
@@ -331,25 +180,16 @@ class _ZoneList extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Duplicate Zone'),
-        content: Text(
-          'Create a copy of Section ${zone.section} - Period ${zone.periodNo}?',
-        ),
+        content: Text('Create a copy of Section ${zone.section} - Period ${zone.periodNo}?'),
         actions: [
-          TextButton(
-            onPressed: () => context.pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => context.pop(true),
-            child: const Text('Duplicate'),
-          ),
+          TextButton(onPressed: () => context.pop(false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => context.pop(true), child: const Text('Duplicate')),
         ],
       ),
     );
 
     if (confirmed == true) {
       try {
-        // createZone assigns a new auto-generated zoneId
         final duplicate = Zone(
           zoneId: '',
           section: zone.section,
@@ -360,79 +200,193 @@ class _ZoneList extends ConsumerWidget {
           endTime: zone.endTime,
           studentWhitelist: List.of(zone.studentWhitelist),
           backupTeacherOrder: List.of(zone.backupTeacherOrder),
+          department: zone.department,
+          year: zone.year,
+          subject: zone.subject,
+          teacherName: zone.teacherName,
+          semester: zone.semester,
+          enabled: zone.enabled,
         );
         await FirebaseService().createZone(duplicate);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Zone duplicated successfully')),
-          );
-        }
+        if (context.mounted) AppSnackbar.show(context, 'Zone duplicated');
       } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error duplicating zone: $e')),
-          );
-        }
+        if (context.mounted) AppSnackbar.show(context, 'Error: $e', isError: true);
       }
     }
   }
+}
 
-  void _editZone(BuildContext context, Zone zone) {
-    showDialog(
-      context: context,
-      builder: (context) => _ZoneEditDialog(zone: zone),
+class _FilterDropdown extends StatelessWidget {
+  final String label;
+  final String value;
+  final List<String> items;
+  final ValueChanged<String> onChanged;
+
+  const _FilterDropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          hint: Text(label),
+          items: items.map((item) {
+            final display = item == 'all' ? 'All' : item;
+            return DropdownMenuItem(value: item, child: Text(display, style: const TextStyle(fontSize: 12)));
+          }).toList(),
+          onChanged: (v) => onChanged(v ?? 'all'),
+        ),
+      ),
     );
   }
+}
 
-  Future<void> _deleteZone(BuildContext context, String zoneId) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Zone'),
-        content: const Text('Are you sure you want to delete this zone?'),
-        actions: [
-          TextButton(
-            onPressed: () => context.pop(false),
-            child: const Text('Cancel'),
+class _ZoneCard extends StatelessWidget {
+  final Zone zone;
+  final String departmentName;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final VoidCallback onToggleStatus;
+  final VoidCallback onDuplicate;
+
+  const _ZoneCard({
+    required this.zone,
+    required this.departmentName,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onToggleStatus,
+    required this.onDuplicate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = zone.enabled;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isActive ? AppColors.border.withValues(alpha: 0.5) : AppColors.danger.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: isActive ? AppColors.primary.withValues(alpha: 0.1) : AppColors.danger.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              AppIcons.location,
+              color: isActive ? AppColors.primary : AppColors.danger,
+              size: 20,
+            ),
           ),
-          ElevatedButton(
-            onPressed: () => context.pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Section ${zone.section} - Period ${zone.periodNo}',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isActive ? AppColors.success.withValues(alpha: 0.1) : AppColors.danger.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        isActive ? 'active' : 'disabled',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: isActive ? AppColors.success : AppColors.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$departmentName | ${zone.dayOfWeek} | ${zone.startTime} - ${zone.endTime}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.mutedText),
+                ),
+                if (zone.assignedTeacherId.isNotEmpty)
+                  Text(
+                    'Teacher: ${zone.assignedTeacherId}',
+                    style: const TextStyle(fontSize: 11, color: AppColors.mutedText),
+                  ),
+              ],
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(AppIcons.copy, size: 18, color: AppColors.accent),
+                onPressed: onDuplicate,
+                tooltip: 'Duplicate',
+              ),
+              IconButton(
+                icon: const Icon(AppIcons.edit, size: 18, color: AppColors.primary),
+                onPressed: onEdit,
+                tooltip: 'Edit',
+              ),
+              IconButton(
+                icon: Icon(isActive ? AppIcons.close : AppIcons.checkCircle, size: 18, color: isActive ? AppColors.warning : AppColors.success),
+                onPressed: onToggleStatus,
+                tooltip: isActive ? 'Disable' : 'Enable',
+              ),
+              IconButton(
+                icon: const Icon(AppIcons.delete, size: 18, color: AppColors.danger),
+                onPressed: onDelete,
+                tooltip: 'Delete',
+              ),
+            ],
           ),
         ],
       ),
     );
-
-    if (confirmed == true) {
-      try {
-        await FirebaseService().deleteZone(zoneId);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Zone deleted successfully')),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error deleting zone: $e')),
-          );
-        }
-      }
-    }
   }
 }
 
-class _ZoneEditDialog extends ConsumerStatefulWidget {
-  final Zone zone;
+class _ZoneFormDialog extends StatefulWidget {
+  final Zone? zone;
+  final List<Department> departments;
 
-  const _ZoneEditDialog({required this.zone});
+  const _ZoneFormDialog({
+    this.zone,
+    required this.departments,
+  });
 
   @override
-  ConsumerState<_ZoneEditDialog> createState() => _ZoneEditDialogState();
+  State<_ZoneFormDialog> createState() => _ZoneFormDialogState();
 }
 
-class _ZoneEditDialogState extends ConsumerState<_ZoneEditDialog> {
+class _ZoneFormDialogState extends State<_ZoneFormDialog> {
+  final _formKey = GlobalKey<FormState>();
   late TextEditingController _sectionController;
   late TextEditingController _teacherIdController;
   late TextEditingController _periodNoController;
@@ -441,23 +395,24 @@ class _ZoneEditDialogState extends ConsumerState<_ZoneEditDialog> {
   late TextEditingController _endTimeController;
   late TextEditingController _studentWhitelistController;
   late TextEditingController _backupTeachersController;
-  final _formKey = GlobalKey<FormState>();
+  String? _selectedDepartment;
+  bool _isLoading = false;
+
+  final _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   @override
   void initState() {
     super.initState();
-    _sectionController = TextEditingController(text: widget.zone.section);
-    _teacherIdController = TextEditingController(text: widget.zone.assignedTeacherId);
-    _periodNoController = TextEditingController(text: widget.zone.periodNo.toString());
-    _dayController = TextEditingController(text: widget.zone.dayOfWeek);
-    _startTimeController = TextEditingController(text: widget.zone.startTime);
-    _endTimeController = TextEditingController(text: widget.zone.endTime);
-    _studentWhitelistController = TextEditingController(
-      text: widget.zone.studentWhitelist.join(', '),
-    );
-    _backupTeachersController = TextEditingController(
-      text: widget.zone.backupTeacherOrder.join(', '),
-    );
+    final zone = widget.zone;
+    _sectionController = TextEditingController(text: zone?.section ?? '');
+    _teacherIdController = TextEditingController(text: zone?.assignedTeacherId ?? '');
+    _periodNoController = TextEditingController(text: zone?.periodNo.toString() ?? '1');
+    _dayController = TextEditingController(text: zone?.dayOfWeek ?? '');
+    _startTimeController = TextEditingController(text: zone?.startTime ?? '09:00');
+    _endTimeController = TextEditingController(text: zone?.endTime ?? '10:00');
+    _studentWhitelistController = TextEditingController(text: zone?.studentWhitelist.join(', ') ?? '');
+    _backupTeachersController = TextEditingController(text: zone?.backupTeacherOrder.join(', ') ?? '');
+    _selectedDepartment = zone?.department;
   }
 
   @override
@@ -473,111 +428,139 @@ class _ZoneEditDialogState extends ConsumerState<_ZoneEditDialog> {
     super.dispose();
   }
 
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isLoading = true);
+
+    try {
+      final zone = Zone(
+        zoneId: widget.zone?.zoneId ?? '',
+        section: _sectionController.text.trim(),
+        assignedTeacherId: _teacherIdController.text.trim(),
+        periodNo: int.parse(_periodNoController.text),
+        dayOfWeek: _dayController.text.trim(),
+        startTime: _startTimeController.text.trim(),
+        endTime: _endTimeController.text.trim(),
+        studentWhitelist: _studentWhitelistController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
+        backupTeacherOrder: _backupTeachersController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
+        department: _selectedDepartment,
+        year: widget.zone?.year,
+        subject: widget.zone?.subject,
+        teacherName: widget.zone?.teacherName,
+        semester: widget.zone?.semester,
+        enabled: widget.zone?.enabled ?? true,
+      );
+
+      if (widget.zone == null) {
+        await FirebaseService().createZone(zone);
+      } else {
+        await FirebaseService().updateZone(zone);
+      }
+
+      if (mounted) {
+        AppSnackbar.show(context, widget.zone == null ? 'Zone created' : 'Zone updated');
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.show(context, 'Error: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Edit Zone'),
+      title: Text(widget.zone == null ? 'Create Zone' : 'Edit Zone'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              DropdownButtonFormField<String>(
+                initialValue: _selectedDepartment,
+                decoration: const InputDecoration(labelText: 'Department'),
+                items: widget.departments.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList(),
+                onChanged: (v) => setState(() => _selectedDepartment = v),
+                validator: (v) => v == null ? 'Required' : null,
+              ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _sectionController,
                 decoration: const InputDecoration(labelText: 'Section'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
+                validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
               ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _teacherIdController,
                 decoration: const InputDecoration(labelText: 'Teacher ID'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
+                validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
               ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _periodNoController,
                 decoration: const InputDecoration(labelText: 'Period Number'),
                 keyboardType: TextInputType.number,
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
+                validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
               ),
-              TextFormField(
-                controller: _dayController,
-                decoration: const InputDecoration(labelText: 'Day of Week'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _dayController.text.isEmpty ? null : _dayController.text,
+                decoration: const InputDecoration(labelText: 'Day'),
+                items: _days.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
+                onChanged: (v) => _dayController.text = v ?? '',
+                validator: (v) => v == null ? 'Required' : null,
               ),
-              TextFormField(
-                controller: _startTimeController,
-                decoration: const InputDecoration(labelText: 'Start Time (HH:MM)'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _startTimeController,
+                      decoration: const InputDecoration(labelText: 'Start (HH:MM)'),
+                      validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _endTimeController,
+                      decoration: const InputDecoration(labelText: 'End (HH:MM)'),
+                      validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                    ),
+                  ),
+                ],
               ),
-              TextFormField(
-                controller: _endTimeController,
-                decoration: const InputDecoration(labelText: 'End Time (HH:MM)'),
-                validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
-              ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _studentWhitelistController,
                 decoration: const InputDecoration(
-                  labelText: 'Student IDs (comma-separated)',
-                  helperText: 'Optional: Leave empty for no whitelist',
+                  labelText: 'Student Whitelist',
+                  helperText: 'Comma-separated IDs',
                 ),
-                maxLines: 2,
               ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _backupTeachersController,
                 decoration: const InputDecoration(
-                  labelText: 'Backup Teachers (comma-separated)',
-                  helperText: 'Optional: Leave empty for no backup chain',
+                  labelText: 'Backup Teachers',
+                  helperText: 'Comma-separated IDs',
                 ),
-                maxLines: 2,
               ),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => context.pop(),
-          child: const Text('Cancel'),
-        ),
+        TextButton(onPressed: _isLoading ? null : () => context.pop(), child: const Text('Cancel')),
         ElevatedButton(
-          onPressed: () {
-            if (_formKey.currentState?.validate() ?? false) {
-              final zone = Zone(
-                zoneId: widget.zone.zoneId,
-                section: _sectionController.text,
-                assignedTeacherId: _teacherIdController.text,
-                periodNo: int.parse(_periodNoController.text),
-                dayOfWeek: _dayController.text,
-                startTime: _startTimeController.text,
-                endTime: _endTimeController.text,
-                studentWhitelist: _parseIds(_studentWhitelistController.text),
-                backupTeacherOrder: _parseIds(_backupTeachersController.text),
-              );
-
-              FirebaseService().updateZone(zone).then((_) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Zone updated successfully')),
-                );
-                context.pop();
-              }).catchError((error) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Error updating zone: $error')),
-                );
-              });
-            }
-          },
-          child: const Text('Update'),
+          onPressed: _isLoading ? null : _submit,
+          child: _isLoading
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(widget.zone == null ? 'Create' : 'Update'),
         ),
       ],
     );
-  }
-
-  List<String> _parseIds(String text) {
-    return text.split(',')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
   }
 }

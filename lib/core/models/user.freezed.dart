@@ -34,6 +34,11 @@ mixin _$User {
   String? get year => throw _privateConstructorUsedError;
   String? get section => throw _privateConstructorUsedError;
   String? get deviceId => throw _privateConstructorUsedError;
+  String? get phone => throw _privateConstructorUsedError;
+  String? get profileImage => throw _privateConstructorUsedError;
+  String get status => throw _privateConstructorUsedError;
+  String? get semester => throw _privateConstructorUsedError;
+  String? get subject => throw _privateConstructorUsedError;
   DateTime? get createdAt => throw _privateConstructorUsedError;
 
   /// Serializes this User to a JSON map.
@@ -64,6 +69,11 @@ abstract class $UserCopyWith<$Res> {
     String? year,
     String? section,
     String? deviceId,
+    String? phone,
+    String? profileImage,
+    String status,
+    String? semester,
+    String? subject,
     DateTime? createdAt,
   });
 }
@@ -96,6 +106,11 @@ class _$UserCopyWithImpl<$Res, $Val extends User>
     Object? year = freezed,
     Object? section = freezed,
     Object? deviceId = freezed,
+    Object? phone = freezed,
+    Object? profileImage = freezed,
+    Object? status = null,
+    Object? semester = freezed,
+    Object? subject = freezed,
     Object? createdAt = freezed,
   }) {
     return _then(
@@ -152,6 +167,26 @@ class _$UserCopyWithImpl<$Res, $Val extends User>
                 ? _value.deviceId
                 : deviceId // ignore: cast_nullable_to_non_nullable
                       as String?,
+            phone: freezed == phone
+                ? _value.phone
+                : phone // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            profileImage: freezed == profileImage
+                ? _value.profileImage
+                : profileImage // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as String,
+            semester: freezed == semester
+                ? _value.semester
+                : semester // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            subject: freezed == subject
+                ? _value.subject
+                : subject // ignore: cast_nullable_to_non_nullable
+                      as String?,
             createdAt: freezed == createdAt
                 ? _value.createdAt
                 : createdAt // ignore: cast_nullable_to_non_nullable
@@ -184,6 +219,11 @@ abstract class _$$UserImplCopyWith<$Res> implements $UserCopyWith<$Res> {
     String? year,
     String? section,
     String? deviceId,
+    String? phone,
+    String? profileImage,
+    String status,
+    String? semester,
+    String? subject,
     DateTime? createdAt,
   });
 }
@@ -213,6 +253,11 @@ class __$$UserImplCopyWithImpl<$Res>
     Object? year = freezed,
     Object? section = freezed,
     Object? deviceId = freezed,
+    Object? phone = freezed,
+    Object? profileImage = freezed,
+    Object? status = null,
+    Object? semester = freezed,
+    Object? subject = freezed,
     Object? createdAt = freezed,
   }) {
     return _then(
@@ -269,6 +314,26 @@ class __$$UserImplCopyWithImpl<$Res>
             ? _value.deviceId
             : deviceId // ignore: cast_nullable_to_non_nullable
                   as String?,
+        phone: freezed == phone
+            ? _value.phone
+            : phone // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        profileImage: freezed == profileImage
+            ? _value.profileImage
+            : profileImage // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as String,
+        semester: freezed == semester
+            ? _value.semester
+            : semester // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        subject: freezed == subject
+            ? _value.subject
+            : subject // ignore: cast_nullable_to_non_nullable
+                  as String?,
         createdAt: freezed == createdAt
             ? _value.createdAt
             : createdAt // ignore: cast_nullable_to_non_nullable
@@ -295,6 +360,11 @@ class _$UserImpl implements _User {
     this.year,
     this.section,
     this.deviceId,
+    this.phone,
+    this.profileImage,
+    this.status = 'active',
+    this.semester,
+    this.subject,
     this.createdAt,
   });
 
@@ -328,11 +398,22 @@ class _$UserImpl implements _User {
   @override
   final String? deviceId;
   @override
+  final String? phone;
+  @override
+  final String? profileImage;
+  @override
+  @JsonKey()
+  final String status;
+  @override
+  final String? semester;
+  @override
+  final String? subject;
+  @override
   final DateTime? createdAt;
 
   @override
   String toString() {
-    return 'User(uid: $uid, name: $name, email: $email, role: $role, rollNo: $rollNo, rollNumber: $rollNumber, employeeId: $employeeId, teacherId: $teacherId, adminId: $adminId, department: $department, year: $year, section: $section, deviceId: $deviceId, createdAt: $createdAt)';
+    return 'User(uid: $uid, name: $name, email: $email, role: $role, rollNo: $rollNo, rollNumber: $rollNumber, employeeId: $employeeId, teacherId: $teacherId, adminId: $adminId, department: $department, year: $year, section: $section, deviceId: $deviceId, phone: $phone, profileImage: $profileImage, status: $status, semester: $semester, subject: $subject, createdAt: $createdAt)';
   }
 
   @override
@@ -358,13 +439,20 @@ class _$UserImpl implements _User {
             (identical(other.section, section) || other.section == section) &&
             (identical(other.deviceId, deviceId) ||
                 other.deviceId == deviceId) &&
+            (identical(other.phone, phone) || other.phone == phone) &&
+            (identical(other.profileImage, profileImage) ||
+                other.profileImage == profileImage) &&
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.semester, semester) ||
+                other.semester == semester) &&
+            (identical(other.subject, subject) || other.subject == subject) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     runtimeType,
     uid,
     name,
@@ -379,8 +467,13 @@ class _$UserImpl implements _User {
     year,
     section,
     deviceId,
+    phone,
+    profileImage,
+    status,
+    semester,
+    subject,
     createdAt,
-  );
+  ]);
 
   /// Create a copy of User
   /// with the given fields replaced by the non-null parameter values.
@@ -411,6 +504,11 @@ abstract class _User implements User {
     final String? year,
     final String? section,
     final String? deviceId,
+    final String? phone,
+    final String? profileImage,
+    final String status,
+    final String? semester,
+    final String? subject,
     final DateTime? createdAt,
   }) = _$UserImpl;
 
@@ -442,6 +540,16 @@ abstract class _User implements User {
   String? get section;
   @override
   String? get deviceId;
+  @override
+  String? get phone;
+  @override
+  String? get profileImage;
+  @override
+  String get status;
+  @override
+  String? get semester;
+  @override
+  String? get subject;
   @override
   DateTime? get createdAt;
 

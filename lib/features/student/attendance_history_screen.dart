@@ -92,7 +92,7 @@ class _CalendarHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return TableCalendar(
       firstDay: DateTime.utc(2024, 1, 1),
-      lastDay: DateTime.utc(2025, 12, 31),
+      lastDay: DateTime.utc(2030, 12, 31),
       focusedDay: focusedDay,
       selectedDayPredicate: (day) => isSameDay(day, selectedDay),
       onDaySelected: onDaySelected,

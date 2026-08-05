@@ -12,6 +12,14 @@ class Session with _$Session {
     required String status,
     required DateTime startedAt,
     DateTime? endedAt,
+    DateTime? finalizedAt,
+    int? presentCount,
+    int? absentCount,
+    int? odCount,
+    String? subject,
+    String? section,
+    String? department,
+    String? teacherId,
   }) = _Session;
 
   factory Session.fromJson(Map<String, dynamic> json) => _$SessionFromJson(json);

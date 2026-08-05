@@ -19,6 +19,11 @@ class User with _$User {
     String? year,
     String? section,
     String? deviceId,
+    String? phone,
+    String? profileImage,
+    @Default('active') String status,
+    String? semester,
+    String? subject,
     DateTime? createdAt,
   }) = _User;
 

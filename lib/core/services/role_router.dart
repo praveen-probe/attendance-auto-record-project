@@ -12,7 +12,15 @@ import '../../features/teacher/teacher_settings_screen.dart';
 import '../../features/teacher/od_approval_screen.dart';
 import '../../features/admin/admin_dashboard.dart';
 import '../../features/admin/admin_settings_screen.dart';
+import '../../features/admin/user_management_screen.dart';
+import '../../features/admin/department_management_screen.dart';
+import '../../features/admin/academic_structure_screen.dart';
+import '../../features/admin/timetable_management_screen.dart';
+import '../../features/admin/analytics_screen.dart';
+import '../../features/admin/reports_screen.dart';
 import '../../features/zone/zone_screen.dart';
+import '../../features/notifications/notification_center_screen.dart';
+import '../../features/profile/profile_screen.dart';
 
 /// Single source of truth for role-based navigation (Day 2 Task 6).
 ///
@@ -70,6 +78,14 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             path: 'settings',
             builder: (BuildContext context, GoRouterState state) => const StudentSettingsScreen(),
           ),
+          GoRoute(
+            path: 'notifications',
+            builder: (BuildContext context, GoRouterState state) => const NotificationCenterScreen(),
+          ),
+          GoRoute(
+            path: 'profile',
+            builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
+          ),
         ],
       ),
       GoRoute(
@@ -84,6 +100,14 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             path: 'settings',
             builder: (BuildContext context, GoRouterState state) => const TeacherSettingsScreen(),
           ),
+          GoRoute(
+            path: 'notifications',
+            builder: (BuildContext context, GoRouterState state) => const NotificationCenterScreen(),
+          ),
+          GoRoute(
+            path: 'profile',
+            builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
+          ),
         ],
       ),
       GoRoute(
@@ -93,6 +117,38 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'settings',
             builder: (BuildContext context, GoRouterState state) => const AdminSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'users',
+            builder: (BuildContext context, GoRouterState state) => const UserManagementScreen(),
+          ),
+          GoRoute(
+            path: 'departments',
+            builder: (BuildContext context, GoRouterState state) => const DepartmentManagementScreen(),
+          ),
+          GoRoute(
+            path: 'academic-structure',
+            builder: (BuildContext context, GoRouterState state) => const AcademicStructureScreen(),
+          ),
+          GoRoute(
+            path: 'timetable',
+            builder: (BuildContext context, GoRouterState state) => const TimetableManagementScreen(),
+          ),
+          GoRoute(
+            path: 'analytics',
+            builder: (BuildContext context, GoRouterState state) => const AnalyticsScreen(),
+          ),
+          GoRoute(
+            path: 'reports',
+            builder: (BuildContext context, GoRouterState state) => const ReportsScreen(),
+          ),
+          GoRoute(
+            path: 'notifications',
+            builder: (BuildContext context, GoRouterState state) => const NotificationCenterScreen(),
+          ),
+          GoRoute(
+            path: 'profile',
+            builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
           ),
         ],
       ),

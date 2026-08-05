@@ -30,6 +30,12 @@ mixin _$Zone {
   String get endTime => throw _privateConstructorUsedError;
   List<String> get studentWhitelist => throw _privateConstructorUsedError;
   List<String> get backupTeacherOrder => throw _privateConstructorUsedError;
+  String? get department => throw _privateConstructorUsedError;
+  String? get year => throw _privateConstructorUsedError;
+  String? get subject => throw _privateConstructorUsedError;
+  String? get teacherName => throw _privateConstructorUsedError;
+  String? get semester => throw _privateConstructorUsedError;
+  bool get enabled => throw _privateConstructorUsedError;
 
   /// Serializes this Zone to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -55,6 +61,12 @@ abstract class $ZoneCopyWith<$Res> {
     String endTime,
     List<String> studentWhitelist,
     List<String> backupTeacherOrder,
+    String? department,
+    String? year,
+    String? subject,
+    String? teacherName,
+    String? semester,
+    bool enabled,
   });
 }
 
@@ -82,6 +94,12 @@ class _$ZoneCopyWithImpl<$Res, $Val extends Zone>
     Object? endTime = null,
     Object? studentWhitelist = null,
     Object? backupTeacherOrder = null,
+    Object? department = freezed,
+    Object? year = freezed,
+    Object? subject = freezed,
+    Object? teacherName = freezed,
+    Object? semester = freezed,
+    Object? enabled = null,
   }) {
     return _then(
       _value.copyWith(
@@ -121,6 +139,30 @@ class _$ZoneCopyWithImpl<$Res, $Val extends Zone>
                 ? _value.backupTeacherOrder
                 : backupTeacherOrder // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            department: freezed == department
+                ? _value.department
+                : department // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            year: freezed == year
+                ? _value.year
+                : year // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            subject: freezed == subject
+                ? _value.subject
+                : subject // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            teacherName: freezed == teacherName
+                ? _value.teacherName
+                : teacherName // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            semester: freezed == semester
+                ? _value.semester
+                : semester // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            enabled: null == enabled
+                ? _value.enabled
+                : enabled // ignore: cast_nullable_to_non_nullable
+                      as bool,
           )
           as $Val,
     );
@@ -145,6 +187,12 @@ abstract class _$$ZoneImplCopyWith<$Res> implements $ZoneCopyWith<$Res> {
     String endTime,
     List<String> studentWhitelist,
     List<String> backupTeacherOrder,
+    String? department,
+    String? year,
+    String? subject,
+    String? teacherName,
+    String? semester,
+    bool enabled,
   });
 }
 
@@ -169,6 +217,12 @@ class __$$ZoneImplCopyWithImpl<$Res>
     Object? endTime = null,
     Object? studentWhitelist = null,
     Object? backupTeacherOrder = null,
+    Object? department = freezed,
+    Object? year = freezed,
+    Object? subject = freezed,
+    Object? teacherName = freezed,
+    Object? semester = freezed,
+    Object? enabled = null,
   }) {
     return _then(
       _$ZoneImpl(
@@ -208,6 +262,30 @@ class __$$ZoneImplCopyWithImpl<$Res>
             ? _value._backupTeacherOrder
             : backupTeacherOrder // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        department: freezed == department
+            ? _value.department
+            : department // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        year: freezed == year
+            ? _value.year
+            : year // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        subject: freezed == subject
+            ? _value.subject
+            : subject // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        teacherName: freezed == teacherName
+            ? _value.teacherName
+            : teacherName // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        semester: freezed == semester
+            ? _value.semester
+            : semester // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        enabled: null == enabled
+            ? _value.enabled
+            : enabled // ignore: cast_nullable_to_non_nullable
+                  as bool,
       ),
     );
   }
@@ -226,6 +304,12 @@ class _$ZoneImpl implements _Zone {
     required this.endTime,
     required final List<String> studentWhitelist,
     required final List<String> backupTeacherOrder,
+    this.department,
+    this.year,
+    this.subject,
+    this.teacherName,
+    this.semester,
+    this.enabled = true,
   }) : _studentWhitelist = studentWhitelist,
        _backupTeacherOrder = backupTeacherOrder;
 
@@ -265,8 +349,22 @@ class _$ZoneImpl implements _Zone {
   }
 
   @override
+  final String? department;
+  @override
+  final String? year;
+  @override
+  final String? subject;
+  @override
+  final String? teacherName;
+  @override
+  final String? semester;
+  @override
+  @JsonKey()
+  final bool enabled;
+
+  @override
   String toString() {
-    return 'Zone(zoneId: $zoneId, section: $section, assignedTeacherId: $assignedTeacherId, periodNo: $periodNo, dayOfWeek: $dayOfWeek, startTime: $startTime, endTime: $endTime, studentWhitelist: $studentWhitelist, backupTeacherOrder: $backupTeacherOrder)';
+    return 'Zone(zoneId: $zoneId, section: $section, assignedTeacherId: $assignedTeacherId, periodNo: $periodNo, dayOfWeek: $dayOfWeek, startTime: $startTime, endTime: $endTime, studentWhitelist: $studentWhitelist, backupTeacherOrder: $backupTeacherOrder, department: $department, year: $year, subject: $subject, teacherName: $teacherName, semester: $semester, enabled: $enabled)';
   }
 
   @override
@@ -292,7 +390,16 @@ class _$ZoneImpl implements _Zone {
             const DeepCollectionEquality().equals(
               other._backupTeacherOrder,
               _backupTeacherOrder,
-            ));
+            ) &&
+            (identical(other.department, department) ||
+                other.department == department) &&
+            (identical(other.year, year) || other.year == year) &&
+            (identical(other.subject, subject) || other.subject == subject) &&
+            (identical(other.teacherName, teacherName) ||
+                other.teacherName == teacherName) &&
+            (identical(other.semester, semester) ||
+                other.semester == semester) &&
+            (identical(other.enabled, enabled) || other.enabled == enabled));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -308,6 +415,12 @@ class _$ZoneImpl implements _Zone {
     endTime,
     const DeepCollectionEquality().hash(_studentWhitelist),
     const DeepCollectionEquality().hash(_backupTeacherOrder),
+    department,
+    year,
+    subject,
+    teacherName,
+    semester,
+    enabled,
   );
 
   /// Create a copy of Zone
@@ -335,6 +448,12 @@ abstract class _Zone implements Zone {
     required final String endTime,
     required final List<String> studentWhitelist,
     required final List<String> backupTeacherOrder,
+    final String? department,
+    final String? year,
+    final String? subject,
+    final String? teacherName,
+    final String? semester,
+    final bool enabled,
   }) = _$ZoneImpl;
 
   factory _Zone.fromJson(Map<String, dynamic> json) = _$ZoneImpl.fromJson;
@@ -357,6 +476,18 @@ abstract class _Zone implements Zone {
   List<String> get studentWhitelist;
   @override
   List<String> get backupTeacherOrder;
+  @override
+  String? get department;
+  @override
+  String? get year;
+  @override
+  String? get subject;
+  @override
+  String? get teacherName;
+  @override
+  String? get semester;
+  @override
+  bool get enabled;
 
   /// Create a copy of Zone
   /// with the given fields replaced by the non-null parameter values.

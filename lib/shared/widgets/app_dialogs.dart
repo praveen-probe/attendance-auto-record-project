@@ -192,4 +192,29 @@ class AppSnackbar {
         ),
       );
   }
+
+  /// Shows a snackbar using a pre-captured ScaffoldMessenger
+  /// Use this to avoid 'BuildContext across async gaps' warnings
+  static void showWithMessenger(ScaffoldMessengerState messenger, String message, {bool isError = false}) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                isError ? AppIcons.error : AppIcons.checkCircle,
+                color: Colors.white,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          backgroundColor: isError ? AppColors.danger : AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: AppRadius.shapeLg,
+        ),
+      );
+  }
 }

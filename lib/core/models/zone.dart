@@ -15,8 +15,13 @@ class Zone with _$Zone {
     required String endTime,
     required List<String> studentWhitelist,
     required List<String> backupTeacherOrder,
+    String? department,
+    String? year,
+    String? subject,
+    String? teacherName,
+    String? semester,
+    @Default(true) bool enabled,
   }) = _Zone;
 
   factory Zone.fromJson(Map<String, dynamic> json) => _$ZoneFromJson(json);
 }
-
