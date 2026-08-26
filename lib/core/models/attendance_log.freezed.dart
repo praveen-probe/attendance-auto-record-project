@@ -32,6 +32,9 @@ mixin _$AttendanceLog {
   String? get overriddenBy => throw _privateConstructorUsedError;
   String? get overrideReason => throw _privateConstructorUsedError;
 
+  /// Attendance method: 'BLE' (Bluetooth LE), 'MANUAL', or 'OD'
+  String get method => throw _privateConstructorUsedError;
+
   /// Serializes this AttendanceLog to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -60,6 +63,7 @@ abstract class $AttendanceLogCopyWith<$Res> {
     bool? isOverridden,
     String? overriddenBy,
     String? overrideReason,
+    String method,
   });
 }
 
@@ -88,6 +92,7 @@ class _$AttendanceLogCopyWithImpl<$Res, $Val extends AttendanceLog>
     Object? isOverridden = freezed,
     Object? overriddenBy = freezed,
     Object? overrideReason = freezed,
+    Object? method = null,
   }) {
     return _then(
       _value.copyWith(
@@ -131,6 +136,10 @@ class _$AttendanceLogCopyWithImpl<$Res, $Val extends AttendanceLog>
                 ? _value.overrideReason
                 : overrideReason // ignore: cast_nullable_to_non_nullable
                       as String?,
+            method: null == method
+                ? _value.method
+                : method // ignore: cast_nullable_to_non_nullable
+                      as String,
           )
           as $Val,
     );
@@ -157,6 +166,7 @@ abstract class _$$AttendanceLogImplCopyWith<$Res>
     bool? isOverridden,
     String? overriddenBy,
     String? overrideReason,
+    String method,
   });
 }
 
@@ -184,6 +194,7 @@ class __$$AttendanceLogImplCopyWithImpl<$Res>
     Object? isOverridden = freezed,
     Object? overriddenBy = freezed,
     Object? overrideReason = freezed,
+    Object? method = null,
   }) {
     return _then(
       _$AttendanceLogImpl(
@@ -227,6 +238,10 @@ class __$$AttendanceLogImplCopyWithImpl<$Res>
             ? _value.overrideReason
             : overrideReason // ignore: cast_nullable_to_non_nullable
                   as String?,
+        method: null == method
+            ? _value.method
+            : method // ignore: cast_nullable_to_non_nullable
+                  as String,
       ),
     );
   }
@@ -246,6 +261,7 @@ class _$AttendanceLogImpl implements _AttendanceLog {
     this.isOverridden,
     this.overriddenBy,
     this.overrideReason,
+    required this.method,
   });
 
   factory _$AttendanceLogImpl.fromJson(Map<String, dynamic> json) =>
@@ -272,9 +288,13 @@ class _$AttendanceLogImpl implements _AttendanceLog {
   @override
   final String? overrideReason;
 
+  /// Attendance method: 'BLE' (Bluetooth LE), 'MANUAL', or 'OD'
+  @override
+  final String method;
+
   @override
   String toString() {
-    return 'AttendanceLog(sessionId: $sessionId, studentId: $studentId, status: $status, firstConnectedAt: $firstConnectedAt, lastSeenAt: $lastSeenAt, totalConnectedMinutes: $totalConnectedMinutes, longestDisconnectMinutes: $longestDisconnectMinutes, isOverridden: $isOverridden, overriddenBy: $overriddenBy, overrideReason: $overrideReason)';
+    return 'AttendanceLog(sessionId: $sessionId, studentId: $studentId, status: $status, firstConnectedAt: $firstConnectedAt, lastSeenAt: $lastSeenAt, totalConnectedMinutes: $totalConnectedMinutes, longestDisconnectMinutes: $longestDisconnectMinutes, isOverridden: $isOverridden, overriddenBy: $overriddenBy, overrideReason: $overrideReason, method: $method)';
   }
 
   @override
@@ -303,7 +323,8 @@ class _$AttendanceLogImpl implements _AttendanceLog {
             (identical(other.overriddenBy, overriddenBy) ||
                 other.overriddenBy == overriddenBy) &&
             (identical(other.overrideReason, overrideReason) ||
-                other.overrideReason == overrideReason));
+                other.overrideReason == overrideReason) &&
+            (identical(other.method, method) || other.method == method));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -320,6 +341,7 @@ class _$AttendanceLogImpl implements _AttendanceLog {
     isOverridden,
     overriddenBy,
     overrideReason,
+    method,
   );
 
   /// Create a copy of AttendanceLog
@@ -348,6 +370,7 @@ abstract class _AttendanceLog implements AttendanceLog {
     final bool? isOverridden,
     final String? overriddenBy,
     final String? overrideReason,
+    required final String method,
   }) = _$AttendanceLogImpl;
 
   factory _AttendanceLog.fromJson(Map<String, dynamic> json) =
@@ -373,6 +396,10 @@ abstract class _AttendanceLog implements AttendanceLog {
   String? get overriddenBy;
   @override
   String? get overrideReason;
+
+  /// Attendance method: 'BLE' (Bluetooth LE), 'MANUAL', or 'OD'
+  @override
+  String get method;
 
   /// Create a copy of AttendanceLog
   /// with the given fields replaced by the non-null parameter values.

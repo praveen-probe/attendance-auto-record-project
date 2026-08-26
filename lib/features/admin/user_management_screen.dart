@@ -8,14 +8,14 @@ import '../../shared/constants/app_icons.dart';
 import '../../shared/widgets/app_states.dart';
 import '../../shared/widgets/app_dialogs.dart';
 
-/// Provider that streams all users with optional filters
+/// Provider that streams users with filters
 final usersProvider = StreamProvider<List<model_user.User>>((ref) {
-  return FirebaseService().getAllUsersStream();
+  return FirebaseService().getUsersStream(limit: 100);
 });
 
 /// Provider that streams all departments for dropdowns
 final departmentsListProvider = StreamProvider<List<String>>((ref) {
-  return FirebaseService().getDepartments().map((deps) => deps.map((d) => d.name).toList());
+  return FirebaseService().getDepartmentsStream().map((deps) => deps.map((d) => d.name).toList());
 });
 
 class UserManagementScreen extends ConsumerStatefulWidget {

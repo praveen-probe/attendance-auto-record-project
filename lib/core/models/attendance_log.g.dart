@@ -21,6 +21,7 @@ _$AttendanceLogImpl _$$AttendanceLogImplFromJson(Map<String, dynamic> json) =>
       isOverridden: json['isOverridden'] as bool?,
       overriddenBy: json['overriddenBy'] as String?,
       overrideReason: json['overrideReason'] as String?,
+      method: json['method'] as String,
     );
 
 Map<String, dynamic> _$$AttendanceLogImplToJson(_$AttendanceLogImpl instance) =>
@@ -35,4 +36,5 @@ Map<String, dynamic> _$$AttendanceLogImplToJson(_$AttendanceLogImpl instance) =>
       'isOverridden': instance.isOverridden,
       'overriddenBy': instance.overriddenBy,
       'overrideReason': instance.overrideReason,
+      'method': instance.method,
     };

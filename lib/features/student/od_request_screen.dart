@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models/od_request.dart';
 import '../../core/services/firebase_service.dart';
+import '../auth/auth_notifier.dart';
 import '../../shared/constants/app_icons.dart';
+import '../../shared/constants/app_colors.dart';
 
 class ODRequestScreen extends ConsumerStatefulWidget {
   const ODRequestScreen({super.key});
@@ -19,6 +21,7 @@ class _ODRequestScreenState extends ConsumerState<ODRequestScreen> {
   
   String _selectedType = 'period';
   String? _selectedSessionId;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -29,11 +32,24 @@ class _ODRequestScreenState extends ConsumerState<ODRequestScreen> {
 
   Future<void> _submitRequest() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    final authState = ref.read(authProvider);
+    final studentId = authState.uid;
+    if (studentId == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please sign in to submit an OD request')),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
 
     try {
       final request = ODRequest(
         requestId: DateTime.now().millisecondsSinceEpoch.toString(),
-        studentId: 'current_student_id', // Would come from auth
+        studentId: studentId,
         type: _selectedType,
         sessionId: _selectedSessionId,
         reason: _reasonController.text,
@@ -56,6 +72,8 @@ class _ODRequestScreenState extends ConsumerState<ODRequestScreen> {
           SnackBar(content: Text('Error submitting request: $e')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -152,11 +170,17 @@ class _ODRequestScreenState extends ConsumerState<ODRequestScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _submitRequest,
+                  onPressed: _isSubmitting ? null : _submitRequest,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
-                  child: const Text('Submit Request'),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Submit Request'),
                 ),
               ),
               const SizedBox(height: 16),
@@ -164,7 +188,7 @@ class _ODRequestScreenState extends ConsumerState<ODRequestScreen> {
                 'Note: Your request will be sent to the assigned teacher for approval.',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey,
+                  color: AppColors.mutedText,
                   fontStyle: FontStyle.italic,
                 ),
                 textAlign: TextAlign.center,

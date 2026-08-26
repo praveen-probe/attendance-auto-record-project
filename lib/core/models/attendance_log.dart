@@ -16,6 +16,8 @@ class AttendanceLog with _$AttendanceLog {
     bool? isOverridden,
     String? overriddenBy,
     String? overrideReason,
+    /// Attendance method: 'BLE' (Bluetooth LE), 'MANUAL', or 'OD'
+    required String method,
   }) = _AttendanceLog;
 
   factory AttendanceLog.fromJson(Map<String, dynamic> json) => _$AttendanceLogFromJson(json);

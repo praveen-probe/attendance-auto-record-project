@@ -10,31 +10,44 @@ import '../../features/student/attendance_history_screen.dart';
 import '../../features/teacher/teacher_dashboard.dart';
 import '../../features/teacher/teacher_settings_screen.dart';
 import '../../features/teacher/od_approval_screen.dart';
+import '../../features/teacher/session_screen.dart';
+import '../../features/teacher/teacher_roster_screen.dart';
+import '../../features/teacher/teacher_reports_screen.dart';
 import '../../features/admin/admin_dashboard.dart';
 import '../../features/admin/admin_settings_screen.dart';
 import '../../features/admin/user_management_screen.dart';
 import '../../features/admin/department_management_screen.dart';
 import '../../features/admin/academic_structure_screen.dart';
 import '../../features/admin/timetable_management_screen.dart';
+import '../../features/admin/subject_management_screen.dart';
 import '../../features/admin/analytics_screen.dart';
 import '../../features/admin/reports_screen.dart';
+import '../../features/admin/audit_logs_screen.dart';
+import '../../features/admin/global_search_screen.dart';
 import '../../features/zone/zone_screen.dart';
 import '../../features/notifications/notification_center_screen.dart';
 import '../../features/profile/profile_screen.dart';
 
 /// Single source of truth for role-based navigation (Day 2 Task 6).
 ///
-/// The router watches [authProvider] and redirects automatically based on
-/// `AuthState.status`/`AuthState.role` — no screen ever calls
-/// `context.go('/student')` etc. directly after login. This is what makes
-/// routing "automatic": one place decides where the user ends up, driven
-/// entirely by auth/profile state.
+/// The router redirects automatically based on `AuthState.status`/
+/// `AuthState.role` — no screen ever calls `context.go('/student')` etc.
+/// directly after login. This is what makes routing "automatic": one place
+/// decides where the user ends up, driven entirely by auth/profile state.
+///
+/// IMPORTANT: The router is created ONCE (not re-created on every auth state
+/// change). The redirect callback reads the current auth state dynamically
+/// via `ref.read(authProvider)`. Re-creating the GoRouter on every state
+/// change (the previous `ref.watch` approach) caused sign-in to appear
+/// broken: the router would be torn down and rebuilt mid-navigation, losing
+/// the redirect that should have taken the user to their dashboard.
 final roleRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
-
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: '/login',
     redirect: (BuildContext context, GoRouterState state) {
+      // Read the CURRENT auth state dynamically instead of watching it.
+      // This keeps the router instance stable across auth transitions.
+      final authState = ref.read(authProvider);
       final onLoginPage = state.matchedLocation == '/login';
 
       switch (authState.status) {
@@ -108,6 +121,21 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             path: 'profile',
             builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
           ),
+          GoRoute(
+            path: 'session/:zoneId',
+            builder: (BuildContext context, GoRouterState state) {
+              final zoneId = state.pathParameters['zoneId'] ?? '';
+              return SessionScreen(zoneId: zoneId);
+            },
+          ),
+          GoRoute(
+            path: 'rosters',
+            builder: (BuildContext context, GoRouterState state) => const TeacherRosterScreen(),
+          ),
+          GoRoute(
+            path: 'reports',
+            builder: (BuildContext context, GoRouterState state) => const TeacherReportsScreen(),
+          ),
         ],
       ),
       GoRoute(
@@ -135,6 +163,10 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             builder: (BuildContext context, GoRouterState state) => const TimetableManagementScreen(),
           ),
           GoRoute(
+            path: 'subjects',
+            builder: (BuildContext context, GoRouterState state) => const SubjectManagementScreen(),
+          ),
+          GoRoute(
             path: 'analytics',
             builder: (BuildContext context, GoRouterState state) => const AnalyticsScreen(),
           ),
@@ -150,6 +182,14 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
             path: 'profile',
             builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
           ),
+          GoRoute(
+            path: 'audit-logs',
+            builder: (BuildContext context, GoRouterState state) => const AuditLogsScreen(),
+          ),
+          GoRoute(
+            path: 'search',
+            builder: (BuildContext context, GoRouterState state) => const GlobalSearchScreen(),
+          ),
         ],
       ),
       GoRoute(
@@ -158,6 +198,17 @@ final roleRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  // Re-run the redirect whenever the auth state changes. Without this,
+  // GoRouter never re-evaluates `redirect` after signInWithRole() flips
+  // AuthState to authenticated (the redirect only fires on navigation
+  // events), leaving the user stuck on /login even though sign-in
+  // succeeded.
+  ref.listen<AuthState>(authProvider, (previous, next) {
+    router.refresh();
+  });
+
+  return router;
 });
 
 String? _dashboardPathForRole(String? role) {

@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
+
+import '../../core/services/firebase_service.dart';
 import '../../core/services/attendance_computation_service.dart';
 import '../../shared/constants/app_icons.dart';
+import '../../shared/constants/app_colors.dart';
+import '../../shared/constants/app_radius.dart';
+import '../../shared/constants/app_spacing.dart';
+import '../../shared/constants/app_typography.dart';
 
 class AttendanceHistoryScreen extends ConsumerStatefulWidget {
   const AttendanceHistoryScreen({super.key});
@@ -14,22 +20,34 @@ class AttendanceHistoryScreen extends ConsumerStatefulWidget {
 class _AttendanceHistoryScreenState extends ConsumerState<AttendanceHistoryScreen> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
-  Map<String, String>? _attendanceData;
+  Map<String, dynamic>? _attendanceData;
+  String? _currentStudentId;
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
+    _loadCurrentStudentId();
     _selectedDay = _focusedDay;
     _loadAttendanceData();
   }
 
+  Future<void> _loadCurrentStudentId() async {
+    final uid = FirebaseService().getCurrentUid();
+    if (uid != null) {
+      setState(() => _currentStudentId = uid);
+    }
+  }
+
   Future<void> _loadAttendanceData() async {
-    if (_selectedDay == null) return;
+    if (_selectedDay == null || _currentStudentId == null) return;
+
+    setState(() => _isLoading = true);
 
     try {
       final service = AttendanceComputationService();
       final data = await service.computeHalfDayAttendance(
-        studentId: 'current_student_id',
+        studentId: _currentStudentId!,
         date: _selectedDay!.toIso8601String().split('T')[0],
       );
 
@@ -42,6 +60,8 @@ class _AttendanceHistoryScreenState extends ConsumerState<AttendanceHistoryScree
           SnackBar(content: Text('Error loading attendance: $e')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -50,30 +70,41 @@ class _AttendanceHistoryScreenState extends ConsumerState<AttendanceHistoryScree
     return Scaffold(
       appBar: AppBar(
         title: const Text('Attendance History'),
-      ),
-      body: Column(
-        children: [
-          _CalendarHeader(
-            focusedDay: _focusedDay,
-            selectedDay: _selectedDay,
-            onDaySelected: (selectedDay, focusedDay) {
-              setState(() {
-                _selectedDay = selectedDay;
-                _focusedDay = focusedDay;
-              });
-              _loadAttendanceData();
-            },
+        actions: [
+          IconButton(
+            icon: const Icon(AppIcons.refresh),
+            onPressed: _loadAttendanceData,
+            tooltip: 'Refresh',
           ),
-          const Divider(height: 1),
-          if (_attendanceData != null)
-            _AttendanceSummary(data: _attendanceData!)
-          else
-            const Expanded(
-              child: Center(child: CircularProgressIndicator()),
-            ),
         ],
       ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                _CalendarHeader(
+                  focusedDay: _focusedDay,
+                  selectedDay: _selectedDay,
+                  onDaySelected: _onDaySelected,
+                ),
+                const Divider(height: 1),
+                if (_attendanceData != null)
+                  _AttendanceSummary(data: _attendanceData!)
+                else
+                  const Expanded(
+                    child: Center(child: Text('Tap a date to view attendance')),
+                  ),
+              ],
+            ),
     );
+  }
+
+  void _onDaySelected(DateTime selectedDay, DateTime focusedDay) {
+    setState(() {
+      _selectedDay = selectedDay;
+      _focusedDay = focusedDay;
+    });
+    _loadAttendanceData();
   }
 }
 
@@ -98,11 +129,11 @@ class _CalendarHeader extends StatelessWidget {
       onDaySelected: onDaySelected,
       calendarStyle: CalendarStyle(
         todayDecoration: BoxDecoration(
-          color: Colors.blue.withValues(alpha: 0.3),
+          color: AppColors.primary.withValues(alpha: 0.3),
           shape: BoxShape.circle,
         ),
         selectedDecoration: BoxDecoration(
-          color: Colors.blue,
+          color: AppColors.primary,
           shape: BoxShape.circle,
         ),
       ),
@@ -122,33 +153,35 @@ class _CalendarHeader extends StatelessWidget {
 }
 
 class _AttendanceSummary extends StatelessWidget {
-  final Map<String, String> data;
+  final Map<String, dynamic> data;
 
   const _AttendanceSummary({required this.data});
 
   @override
   Widget build(BuildContext context) {
-    final morningStatus = data['morning'] ?? 'unknown';
-    final afternoonStatus = data['afternoon'] ?? 'unknown';
+    final morningStatus = data['morningStatus'] ?? 'unknown';
+    final afternoonStatus = data['afternoonStatus'] ?? 'unknown';
+    final totalPresent = data['totalPresent'] ?? 0;
+    final totalAbsent = data['totalAbsent'] ?? 0;
+    final totalSessions = data['totalSessions'] ?? 0;
+    final attendanceRate = data['attendanceRate'] ?? 0.0;
 
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _HalfDayCard(
-              title: 'Morning Block',
-              status: morningStatus,
-              icon: AppIcons.sunny,
+            _HalfDayCard(title: 'Morning Block', status: morningStatus, icon: AppIcons.sunny),
+            const SizedBox(height: AppSpacing.md),
+            _HalfDayCard(title: 'Afternoon Block', status: afternoonStatus, icon: AppIcons.twilight),
+            const Spacer(),
+            _OverallStatsCard(
+              totalPresent: totalPresent,
+              totalAbsent: totalAbsent,
+              totalSessions: totalSessions,
+              attendanceRate: attendanceRate,
             ),
-            const SizedBox(height: 16),
-            _HalfDayCard(
-              title: 'Afternoon Block',
-              status: afternoonStatus,
-              icon: AppIcons.twilight,
-            ),
-            const SizedBox(height: 24),
-            _OverallStatsCard(),
           ],
         ),
       ),
@@ -161,11 +194,7 @@ class _HalfDayCard extends StatelessWidget {
   final String status;
   final IconData icon;
 
-  const _HalfDayCard({
-    required this.title,
-    required this.status,
-    required this.icon,
-  });
+  const _HalfDayCard({required this.title, required this.status, required this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -174,47 +203,33 @@ class _HalfDayCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
             Icon(icon, size: 32, color: statusColor),
-            const SizedBox(width: 16),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  Text(title, style: AppTypography.bodyMedium),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     statusText,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: statusColor,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTypography.bodySmall.copyWith(color: statusColor, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
               decoration: BoxDecoration(
                 color: statusColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadius.radiusLg,
               ),
               child: Text(
                 status.toUpperCase(),
-                style: TextStyle(
-                  color: statusColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTypography.caption.copyWith(color: statusColor, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -226,22 +241,22 @@ class _HalfDayCard extends StatelessWidget {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'present':
-        return Colors.green;
+        return AppColors.success;
       case 'absent':
-        return Colors.red;
+        return AppColors.danger;
       case 'no_classes':
-        return Colors.grey;
+        return AppColors.mutedText;
       default:
-        return Colors.orange;
+        return AppColors.mutedText;
     }
   }
 
   String _getStatusText(String status) {
     switch (status) {
       case 'present':
-        return 'You were present';
+        return 'Present';
       case 'absent':
-        return 'You were absent';
+        return 'Absent';
       case 'no_classes':
         return 'No classes scheduled';
       default:
@@ -251,39 +266,53 @@ class _HalfDayCard extends StatelessWidget {
 }
 
 class _OverallStatsCard extends StatelessWidget {
+  final int totalPresent;
+  final int totalAbsent;
+  final int totalSessions;
+  final double attendanceRate;
+
+  const _OverallStatsCard({
+    required this.totalPresent,
+    required this.totalAbsent,
+    required this.totalSessions,
+    required this.attendanceRate,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Overall Attendance',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
+            const Text('Overall Attendance', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Expanded(
                   child: _StatItem(
                     label: 'This Month',
-                    value: '85%',
-                    color: Colors.green,
+                    value: '${(attendanceRate * 100).round()}%',
+                    color: AppColors.success,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: _StatItem(
                     label: 'This Semester',
-                    value: '82%',
-                    color: Colors.blue,
+                    value: totalSessions > 0 ? '${((totalPresent + totalAbsent) / totalSessions * 100).round()}%' : '0%',
+                    color: AppColors.primary,
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                _StatItem(label: 'Present', value: '$totalPresent', color: AppColors.success),
+                const SizedBox(width: AppSpacing.md),
+                _StatItem(label: 'Absent', value: '$totalAbsent', color: AppColors.danger),
               ],
             ),
           ],
@@ -298,39 +327,24 @@ class _StatItem extends StatelessWidget {
   final String value;
   final Color color;
 
-  const _StatItem({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
+  const _StatItem({required this.label, required this.value, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade700,
-            ),
-          ),
-        ],
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: AppRadius.radiusLg,
+        ),
+        child: Column(
+          children: [
+            Text(value, style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.bold, color: color)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(label, style: AppTypography.bodySmall.copyWith(color: AppColors.mutedText)),
+          ],
+        ),
       ),
     );
   }

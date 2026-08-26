@@ -39,6 +39,9 @@ mixin _$User {
   String get status => throw _privateConstructorUsedError;
   String? get semester => throw _privateConstructorUsedError;
   String? get subject => throw _privateConstructorUsedError;
+  String? get collegeRole => throw _privateConstructorUsedError;
+  List<String>? get assignedSubjects => throw _privateConstructorUsedError;
+  List<String>? get assignedSections => throw _privateConstructorUsedError;
   DateTime? get createdAt => throw _privateConstructorUsedError;
 
   /// Serializes this User to a JSON map.
@@ -74,6 +77,9 @@ abstract class $UserCopyWith<$Res> {
     String status,
     String? semester,
     String? subject,
+    String? collegeRole,
+    List<String>? assignedSubjects,
+    List<String>? assignedSections,
     DateTime? createdAt,
   });
 }
@@ -111,6 +117,9 @@ class _$UserCopyWithImpl<$Res, $Val extends User>
     Object? status = null,
     Object? semester = freezed,
     Object? subject = freezed,
+    Object? collegeRole = freezed,
+    Object? assignedSubjects = freezed,
+    Object? assignedSections = freezed,
     Object? createdAt = freezed,
   }) {
     return _then(
@@ -187,6 +196,18 @@ class _$UserCopyWithImpl<$Res, $Val extends User>
                 ? _value.subject
                 : subject // ignore: cast_nullable_to_non_nullable
                       as String?,
+            collegeRole: freezed == collegeRole
+                ? _value.collegeRole
+                : collegeRole // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            assignedSubjects: freezed == assignedSubjects
+                ? _value.assignedSubjects
+                : assignedSubjects // ignore: cast_nullable_to_non_nullable
+                      as List<String>?,
+            assignedSections: freezed == assignedSections
+                ? _value.assignedSections
+                : assignedSections // ignore: cast_nullable_to_non_nullable
+                      as List<String>?,
             createdAt: freezed == createdAt
                 ? _value.createdAt
                 : createdAt // ignore: cast_nullable_to_non_nullable
@@ -224,6 +245,9 @@ abstract class _$$UserImplCopyWith<$Res> implements $UserCopyWith<$Res> {
     String status,
     String? semester,
     String? subject,
+    String? collegeRole,
+    List<String>? assignedSubjects,
+    List<String>? assignedSections,
     DateTime? createdAt,
   });
 }
@@ -258,6 +282,9 @@ class __$$UserImplCopyWithImpl<$Res>
     Object? status = null,
     Object? semester = freezed,
     Object? subject = freezed,
+    Object? collegeRole = freezed,
+    Object? assignedSubjects = freezed,
+    Object? assignedSections = freezed,
     Object? createdAt = freezed,
   }) {
     return _then(
@@ -334,6 +361,18 @@ class __$$UserImplCopyWithImpl<$Res>
             ? _value.subject
             : subject // ignore: cast_nullable_to_non_nullable
                   as String?,
+        collegeRole: freezed == collegeRole
+            ? _value.collegeRole
+            : collegeRole // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        assignedSubjects: freezed == assignedSubjects
+            ? _value._assignedSubjects
+            : assignedSubjects // ignore: cast_nullable_to_non_nullable
+                  as List<String>?,
+        assignedSections: freezed == assignedSections
+            ? _value._assignedSections
+            : assignedSections // ignore: cast_nullable_to_non_nullable
+                  as List<String>?,
         createdAt: freezed == createdAt
             ? _value.createdAt
             : createdAt // ignore: cast_nullable_to_non_nullable
@@ -365,8 +404,12 @@ class _$UserImpl implements _User {
     this.status = 'active',
     this.semester,
     this.subject,
+    this.collegeRole,
+    final List<String>? assignedSubjects,
+    final List<String>? assignedSections,
     this.createdAt,
-  });
+  }) : _assignedSubjects = assignedSubjects,
+       _assignedSections = assignedSections;
 
   factory _$UserImpl.fromJson(Map<String, dynamic> json) =>
       _$$UserImplFromJson(json);
@@ -409,11 +452,35 @@ class _$UserImpl implements _User {
   @override
   final String? subject;
   @override
+  final String? collegeRole;
+  final List<String>? _assignedSubjects;
+  @override
+  List<String>? get assignedSubjects {
+    final value = _assignedSubjects;
+    if (value == null) return null;
+    if (_assignedSubjects is EqualUnmodifiableListView)
+      return _assignedSubjects;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  final List<String>? _assignedSections;
+  @override
+  List<String>? get assignedSections {
+    final value = _assignedSections;
+    if (value == null) return null;
+    if (_assignedSections is EqualUnmodifiableListView)
+      return _assignedSections;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  @override
   final DateTime? createdAt;
 
   @override
   String toString() {
-    return 'User(uid: $uid, name: $name, email: $email, role: $role, rollNo: $rollNo, rollNumber: $rollNumber, employeeId: $employeeId, teacherId: $teacherId, adminId: $adminId, department: $department, year: $year, section: $section, deviceId: $deviceId, phone: $phone, profileImage: $profileImage, status: $status, semester: $semester, subject: $subject, createdAt: $createdAt)';
+    return 'User(uid: $uid, name: $name, email: $email, role: $role, rollNo: $rollNo, rollNumber: $rollNumber, employeeId: $employeeId, teacherId: $teacherId, adminId: $adminId, department: $department, year: $year, section: $section, deviceId: $deviceId, phone: $phone, profileImage: $profileImage, status: $status, semester: $semester, subject: $subject, collegeRole: $collegeRole, assignedSubjects: $assignedSubjects, assignedSections: $assignedSections, createdAt: $createdAt)';
   }
 
   @override
@@ -446,6 +513,16 @@ class _$UserImpl implements _User {
             (identical(other.semester, semester) ||
                 other.semester == semester) &&
             (identical(other.subject, subject) || other.subject == subject) &&
+            (identical(other.collegeRole, collegeRole) ||
+                other.collegeRole == collegeRole) &&
+            const DeepCollectionEquality().equals(
+              other._assignedSubjects,
+              _assignedSubjects,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._assignedSections,
+              _assignedSections,
+            ) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt));
   }
@@ -472,6 +549,9 @@ class _$UserImpl implements _User {
     status,
     semester,
     subject,
+    collegeRole,
+    const DeepCollectionEquality().hash(_assignedSubjects),
+    const DeepCollectionEquality().hash(_assignedSections),
     createdAt,
   ]);
 
@@ -509,6 +589,9 @@ abstract class _User implements User {
     final String status,
     final String? semester,
     final String? subject,
+    final String? collegeRole,
+    final List<String>? assignedSubjects,
+    final List<String>? assignedSections,
     final DateTime? createdAt,
   }) = _$UserImpl;
 
@@ -550,6 +633,12 @@ abstract class _User implements User {
   String? get semester;
   @override
   String? get subject;
+  @override
+  String? get collegeRole;
+  @override
+  List<String>? get assignedSubjects;
+  @override
+  List<String>? get assignedSections;
   @override
   DateTime? get createdAt;
 

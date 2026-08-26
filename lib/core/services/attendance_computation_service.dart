@@ -89,6 +89,7 @@ class AttendanceComputationService {
         sessionId: firstPeriod.sessionId,
         studentId: '',
         status: 'absent',
+        method: 'MANUAL',
         firstConnectedAt: firstPeriod.startedAt,
         lastSeenAt: firstPeriod.startedAt,
         totalConnectedMinutes: 0,

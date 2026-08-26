@@ -101,6 +101,100 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         );
   }
 
+  /// Shows a "Forgot Password" dialog that works for all three roles
+  /// (student, teacher, admin). The user enters their registered email and
+  /// receives a Firebase password-reset link.
+  void _showForgotPasswordDialog() {
+    final resetEmailController = TextEditingController();
+    final resetFormKey = GlobalKey<FormState>();
+    var isSending = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> sendReset() async {
+            if (isSending) return;
+            if (!(resetFormKey.currentState?.validate() ?? false)) return;
+
+            setDialogState(() => isSending = true);
+            final error = await ref
+                .read(authProvider.notifier)
+                .sendPasswordResetEmail(resetEmailController.text);
+            if (!dialogContext.mounted) return;
+
+            if (error == null) {
+              Navigator.of(dialogContext).pop();
+              AppSnackbar.show(
+                dialogContext,
+                'Password reset link sent to ${resetEmailController.text.trim()}. '
+                'Check your inbox.',
+              );
+            } else {
+              setDialogState(() => isSending = false);
+              AppSnackbar.show(dialogContext, error, isError: true);
+            }
+          }
+
+          return AlertDialog(
+            shape: AppRadius.shapeXxxl,
+            title: const Text('Forgot Password', style: AppTypography.headlineSmall),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Enter your registered email address and we\'ll send you a '
+                  'link to reset your password. This works for Student, '
+                  'Teacher, and Admin accounts.',
+                  style: AppTypography.bodyMedium,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Form(
+                  key: resetFormKey,
+                  child: AppTextField(
+                    controller: resetEmailController,
+                    label: 'Email',
+                    icon: AppIcons.email,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: _validateEmail,
+                    enabled: !isSending,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSending
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: isSending ? null : sendReset,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: AppRadius.shapeLg,
+                ),
+                child: isSending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Send Reset Link'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
@@ -194,6 +288,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
               label: 'Password',
               validator: _validatePassword,
               enabled: !isLoading,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: GestureDetector(
+                onTap: isLoading ? null : _showForgotPasswordDialog,
+                child: const Text(
+                  'Forgot Password?',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.xxl),
             PrimaryButton(

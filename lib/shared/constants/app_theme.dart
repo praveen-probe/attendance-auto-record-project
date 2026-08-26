@@ -63,7 +63,7 @@ class AppTheme {
         elevation: 0,
         color: AppColors.card,
         shadowColor: Colors.black.withValues(alpha: 0.08),
-        shape: AppRadius.shapeXxl,
+        shape: AppRadius.shapeXl,
         margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
       ),
 
@@ -75,8 +75,8 @@ class AppTheme {
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
           disabledForegroundColor: Colors.white70,
-          padding: AppSpacing.buttonPadding,
-          shape: AppRadius.shapeLg,
+          padding: AppSpacing.buttonPaddingSm,
+          shape: AppRadius.shapeMd,
           textStyle: AppTypography.buttonMedium,
         ),
       ),
@@ -85,8 +85,8 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          padding: AppSpacing.buttonPadding,
-          shape: AppRadius.shapeLg,
+          padding: AppSpacing.buttonPaddingSm,
+          shape: AppRadius.shapeMd,
           side: const BorderSide(color: AppColors.border),
           textStyle: AppTypography.buttonMedium,
         ),
@@ -106,23 +106,23 @@ class AppTheme {
         fillColor: const Color(0xFFF9FAFB),
         contentPadding: AppSpacing.inputPadding,
         border: OutlineInputBorder(
-          borderRadius: AppRadius.radiusLg,
+          borderRadius: AppRadius.radiusMd,
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.radiusLg,
+          borderRadius: AppRadius.radiusMd,
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.radiusLg,
+          borderRadius: AppRadius.radiusMd,
           borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: AppRadius.radiusLg,
+          borderRadius: AppRadius.radiusMd,
           borderSide: const BorderSide(color: AppColors.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: AppRadius.radiusLg,
+          borderRadius: AppRadius.radiusMd,
           borderSide: const BorderSide(color: AppColors.danger, width: 1.6),
         ),
         labelStyle: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText),
@@ -162,8 +162,8 @@ class AppTheme {
         backgroundColor: AppColors.primary.withValues(alpha: 0.08),
         selectedColor: AppColors.primary,
         labelStyle: AppTypography.labelSmall,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
-        shape: AppRadius.shapeMd,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 4),
+        shape: AppRadius.shapeXs,
       ),
 
       // Dialog
@@ -191,8 +191,10 @@ class AppTheme {
         labelColor: AppColors.primary,
         unselectedLabelColor: AppColors.mutedText,
         indicatorColor: AppColors.primary,
-        labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: TextStyle(fontSize: 14),
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: Colors.transparent,
+        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: TextStyle(fontSize: 13),
       ),
 
       // Switch
@@ -230,7 +232,7 @@ class AppTheme {
           filled: true,
           fillColor: const Color(0xFFF9FAFB),
           border: OutlineInputBorder(
-            borderRadius: AppRadius.radiusLg,
+            borderRadius: AppRadius.radiusMd,
             borderSide: const BorderSide(color: AppColors.border),
           ),
           contentPadding: AppSpacing.inputPadding,

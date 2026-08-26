@@ -9,6 +9,8 @@ import '../models/department.dart';
 import '../models/academic_structure.dart';
 import '../models/timetable_entry.dart';
 import '../models/app_notification.dart';
+import '../models/subject.dart';
+import '../models/classroom.dart';
 
 class FirebaseService {
   static final FirebaseService _instance = FirebaseService._internal();
@@ -61,6 +63,11 @@ class FirebaseService {
     } catch (e) {
       throw Exception('Error creating user: ${e.toString()}');
     }
+  }
+
+  /// Returns the current authenticated user's UID, or null if not signed in.
+  String? getCurrentUid() {
+    return _auth.currentUser?.uid;
   }
 
   Future<User?> getUser(String userId) async {
@@ -417,7 +424,16 @@ class FirebaseService {
     }
   }
 
-  Stream<List<Department>> getDepartments() {
+  Future<List<Department>> getDepartments() async {
+    try {
+      final snapshot = await _firestore.collection('departments').get();
+      return snapshot.docs.map((doc) => Department.fromJson(doc.data())).toList();
+    } catch (e) {
+      throw Exception('Error getting departments: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Department>> getDepartmentsStream() {
     return _firestore
         .collection('departments')
         .snapshots()
@@ -712,5 +728,183 @@ class FirebaseService {
     } catch (e) {
       throw Exception('Error updating zone status: ${e.toString()}');
     }
+  }
+
+  // ─── Subject CRUD (Phase 1) ──────────────────────────────────────────────
+
+  Future<void> createSubject(Subject subject) async {
+    try {
+      final ref = _firestore.collection('subjects').doc();
+      await ref.set(subject.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating subject: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Subject>> getSubjects({
+    String? department,
+    String? year,
+  }) {
+    Query query = _firestore.collection('subjects');
+    if (department != null) query = query.where('department', isEqualTo: department);
+    if (year != null) query = query.where('year', isEqualTo: year);
+    return query.snapshots().map((snapshot) => snapshot.docs
+        .map((doc) => Subject.fromJson(doc.data() as Map<String, dynamic>))
+        .toList());
+  }
+
+  Future<void> updateSubject(Subject subject) async {
+    try {
+      await _firestore.collection('subjects').doc(subject.id).update(subject.toJson());
+    } catch (e) {
+      throw Exception('Error updating subject: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteSubject(String id) async {
+    try {
+      await _firestore.collection('subjects').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting subject: ${e.toString()}');
+    }
+  }
+
+  // ─── Classroom CRUD (Phase 1) ────────────────────────────────────────────
+
+  Future<void> createClassroom(Classroom classroom) async {
+    try {
+      final ref = _firestore.collection('classrooms').doc();
+      await ref.set(classroom.copyWith(id: ref.id, createdAt: DateTime.now()).toJson());
+    } catch (e) {
+      throw Exception('Error creating classroom: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Classroom>> getClassrooms() {
+    return _firestore
+        .collection('classrooms')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Classroom.fromJson(doc.data()))
+            .toList());
+  }
+
+  Future<void> updateClassroom(Classroom classroom) async {
+    try {
+      await _firestore.collection('classrooms').doc(classroom.id).update(classroom.toJson());
+    } catch (e) {
+      throw Exception('Error updating classroom: ${e.toString()}');
+    }
+  }
+
+  Future<void> deleteClassroom(String id) async {
+    try {
+      await _firestore.collection('classrooms').doc(id).delete();
+    } catch (e) {
+      throw Exception('Error deleting classroom: ${e.toString()}');
+    }
+  }
+
+  // ─── Live Session Queries (Phase 16) ─────────────────────────────────────
+
+  Stream<List<Session>> getActiveSessions() {
+    return _firestore
+        .collection('sessions')
+        .where('status', isEqualTo: 'active')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Session.fromJson(doc.data()))
+            .toList());
+  }
+
+  Stream<List<Session>> getSessionsByTeacherAndDate(String teacherId, String date) {
+    return _firestore
+        .collection('sessions')
+        .where('teacherId', isEqualTo: teacherId)
+        .where('date', isEqualTo: date)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Session.fromJson(doc.data()))
+            .toList());
+  }
+
+  // ─── Teacher Workload (Phase 15) ─────────────────────────────────────────
+
+  Stream<List<TimetableEntry>> getTimetableByTeacher(String teacherId) {
+    return _firestore
+        .collection('timetable')
+        .where('teacherId', isEqualTo: teacherId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => TimetableEntry.fromJson(doc.data()))
+            .toList());
+  }
+
+  Stream<List<Zone>> getZonesByTeacher(String teacherId) {
+    return _firestore
+        .collection('zones')
+        .where('assignedTeacherId', isEqualTo: teacherId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Zone.fromJson(doc.data()))
+            .toList());
+  }
+
+  // ─── Attendance Override (Phase 6) ───────────────────────────────────────
+
+  Future<void> overrideAttendance({
+    required String sessionId,
+    required String studentId,
+    required String status,
+    required String overriddenBy,
+    String? reason,
+  }) async {
+    try {
+      final docId = '${sessionId}_$studentId';
+      await _firestore.collection('attendance_logs').doc(docId).set({
+        'status': status,
+        'isOverridden': true,
+        'overriddenBy': overriddenBy,
+        'overrideReason': reason,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      throw Exception('Error overriding attendance: ${e.toString()}');
+    }
+  }
+
+  // ─── Announcements (Phase 9) ─────────────────────────────────────────────
+
+  Future<void> createAnnouncement({
+    required String title,
+    required String message,
+    required String createdBy,
+    List<String>? targetRoles,
+    List<String>? targetDepartments,
+  }) async {
+    try {
+      final ref = _firestore.collection('announcements').doc();
+      await ref.set({
+        'id': ref.id,
+        'title': title,
+        'message': message,
+        'createdBy': createdBy,
+        'targetRoles': targetRoles ?? [],
+        'targetDepartments': targetDepartments ?? [],
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Error creating announcement: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Map<String, dynamic>>> getAnnouncements() {
+    return _firestore
+        .collection('announcements')
+        .orderBy('createdAt', descending: true)
+        .limit(50)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => doc.data())
+            .toList());
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Consistent spacing scale for Repogent
-/// 8, 12, 16, 20, 24, 32, 48
+/// Consistent compact spacing scale for Repogent
 class AppSpacing {
   AppSpacing._();
 
@@ -16,11 +15,11 @@ class AppSpacing {
 
   // Edge insets
   static const EdgeInsets screenPadding = EdgeInsets.all(lg);
-  static const EdgeInsets cardPadding = EdgeInsets.all(xl);
-  static const EdgeInsets cardPaddingLg = EdgeInsets.all(xxl);
-  static const EdgeInsets inputPadding = EdgeInsets.symmetric(vertical: lg, horizontal: lg);
-  static const EdgeInsets buttonPadding = EdgeInsets.symmetric(horizontal: xxl, vertical: 14);
-  static const EdgeInsets buttonPaddingSm = EdgeInsets.symmetric(horizontal: lg, vertical: sm);
+  static const EdgeInsets cardPadding = EdgeInsets.all(lg);
+  static const EdgeInsets cardPaddingLg = EdgeInsets.all(xl);
+  static const EdgeInsets inputPadding = EdgeInsets.symmetric(vertical: md, horizontal: lg);
+  static const EdgeInsets buttonPadding = EdgeInsets.symmetric(horizontal: xl, vertical: 12);
+  static const EdgeInsets buttonPaddingSm = EdgeInsets.symmetric(horizontal: lg, vertical: 8);
 
   // Gap helpers
   static const SizedBox gapXs = SizedBox(height: xs);

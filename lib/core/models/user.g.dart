@@ -25,6 +25,13 @@ _$UserImpl _$$UserImplFromJson(Map<String, dynamic> json) => _$UserImpl(
   status: json['status'] as String? ?? 'active',
   semester: json['semester'] as String?,
   subject: json['subject'] as String?,
+  collegeRole: json['collegeRole'] as String?,
+  assignedSubjects: (json['assignedSubjects'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
+  assignedSections: (json['assignedSections'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   createdAt: json['createdAt'] == null
       ? null
       : DateTime.parse(json['createdAt'] as String),
@@ -50,5 +57,8 @@ Map<String, dynamic> _$$UserImplToJson(_$UserImpl instance) =>
       'status': instance.status,
       'semester': instance.semester,
       'subject': instance.subject,
+      'collegeRole': instance.collegeRole,
+      'assignedSubjects': instance.assignedSubjects,
+      'assignedSections': instance.assignedSections,
       'createdAt': instance.createdAt?.toIso8601String(),
     };

@@ -103,4 +103,9 @@ class AppIcons {
   static const IconData refreshRounded = Icons.refresh_rounded;
   static const IconData errorOutline = Icons.error_outline_rounded;
   static const IconData warningAmber = Icons.warning_amber_rounded;
+  static const IconData upload = Icons.upload_rounded;
+  static const IconData autoAwesome = Icons.auto_awesome_rounded;
+  static const IconData book = Icons.book_rounded;
+  static const IconData timer = Icons.timer_rounded;
+  static const IconData phone = Icons.phone_rounded;
 }

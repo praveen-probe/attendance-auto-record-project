@@ -14,7 +14,11 @@ import '../../core/services/attendance_computation_service.dart';
 import '../auth/auth_notifier.dart';
 import '../../shared/constants/app_colors.dart';
 import '../../shared/constants/app_icons.dart';
+import '../../shared/constants/app_radius.dart';
+import '../../shared/constants/app_spacing.dart';
+import '../../shared/constants/app_typography.dart';
 import '../../shared/widgets/app_states.dart';
+import '../../shared/widgets/app_compact.dart';
 
 final studentProfileProvider = FutureProvider<model_user.User?>((ref) async {
   final authState = ref.watch(authProvider);
@@ -403,10 +407,12 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         actions: [
           IconButton(
             icon: const Icon(AppIcons.notifications),
+            tooltip: 'Notifications',
             onPressed: () => context.push('/student/notifications'),
           ),
           IconButton(
             icon: const Icon(AppIcons.settings),
+            tooltip: 'Settings',
             onPressed: () => context.push('/student/settings'),
           ),
         ],
@@ -414,7 +420,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
       body: profileAsync.when(
         loading: () => const _ShimmerLoading(),
         error: (err, _) => ErrorState(
-          message: 'Error loading profile: $err',
+          message: 'Something went wrong loading your profile.',
           onRetry: () => ref.invalidate(studentProfileProvider),
         ),
         data: (profile) {
@@ -432,15 +438,20 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Profile Card
-                  _ProfileCard(profile: profile),
-                  const SizedBox(height: 16),
+                  _buildHeader(profile),
+                  const SizedBox(height: AppSpacing.lg),
 
-                  // BLE Status Card
+                  _AttendanceOverviewCard(
+                    overallPercentage: _overallAttendancePercentage,
+                    todayPresentRate: _todayPresentRate,
+                    todayAbsentRate: _todayAbsentRate,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
                   _BLEStatusCard(
                     statusMessage: _statusMessage,
                     isConnected: _isConnected,
@@ -458,30 +469,13 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
                       }
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
 
-                  // Attendance Overview
-                  _AttendanceOverviewCard(
-                    overallPercentage: _overallAttendancePercentage,
-                    todayPresentRate: _todayPresentRate,
-                    todayAbsentRate: _todayAbsentRate,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Today's Timetable
                   _TodayTimetableCard(zones: ref.watch(studentZonesProvider).value ?? []),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
 
-                  // Quick Actions
-                  const Text(
-                    'Quick Actions',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.darkText,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  const Text('Quick Actions', style: AppTypography.headlineSmall),
+                  const SizedBox(height: AppSpacing.md),
                   _QuickActionsGrid(studentId: profile.uid),
                 ],
               ),
@@ -491,110 +485,20 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
       ),
     );
   }
-}
 
-// ─── Profile Card ──────────────────────────────────────────────────────────
-
-class _ProfileCard extends StatelessWidget {
-  final model_user.User profile;
-
-  const _ProfileCard({required this.profile});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: AppColors.primaryGradient,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Center(
-              child: Text(
-                profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  profile.name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${profile.department ?? "N/A"} - Section ${profile.section ?? "N/A"}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.white.withValues(alpha: 0.85),
-                  ),
-                ),
-                Text(
-                  'Roll No: ${profile.rollNo ?? profile.rollNumber ?? "N/A"}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(AppIcons.school, color: Colors.white, size: 14),
-                SizedBox(width: 4),
-                Text(
-                  'Student',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  Widget _buildHeader(model_user.User profile) {
+    return ProfileHeader(
+      name: profile.name,
+      subtitle: '${profile.department ?? 'N/A'} • Sec ${profile.section ?? 'N/A'} • Roll ${profile.rollNo ?? profile.rollNumber ?? 'N/A'}',
+      roleLabel: 'Student',
+      roleIcon: AppIcons.student,
+      color: AppColors.studentColor,
+      avatarText: profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?',
     );
   }
 }
 
-// ─── BLE Status Card ───────────────────────────────────────────────────────
+// ─── BLE Status Card (refactored compact) ─────────────────────────────────
 
 class _BLEStatusCard extends StatelessWidget {
   final String statusMessage;
@@ -618,19 +522,15 @@ class _BLEStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bleStatus = isConnected ? BLEStatus.connected : (isScanning ? BLEStatus.scanning : BLEStatus.disconnected);
+    final statusColor = _statusColor(bleStatus);
+    final statusLabel = _statusLabel(bleStatus);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: AppRadius.radiusXl,
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,68 +538,19 @@ class _BLEStatusCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'BLE Status',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkText,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _statusColor(bleStatus).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _statusColor(bleStatus).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _statusColor(bleStatus),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: _statusColor(bleStatus).withValues(alpha: 0.5),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      _statusLabel(bleStatus),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _statusColor(bleStatus),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const Text('BLE Status', style: AppTypography.headlineSmall),
+              StatusBadge(label: statusLabel, color: statusColor, icon: _bleIcon(bleStatus)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Icon(
-                _bleIcon(bleStatus),
-                size: 20,
-                color: _statusColor(bleStatus),
-              ),
-              const SizedBox(width: 8),
+              Icon(_bleIcon(bleStatus), size: 18, color: statusColor),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   statusMessage,
-                  style: TextStyle(
-                    fontSize: 14,
+                  style: AppTypography.bodyMedium.copyWith(
                     color: isConnected ? AppColors.success : AppColors.mutedText,
                     fontWeight: isConnected ? FontWeight.w500 : FontWeight.normal,
                   ),
@@ -708,55 +559,42 @@ class _BLEStatusCard extends StatelessWidget {
             ],
           ),
           if (currentZone != null) ...[
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.md),
+            Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
                 const Icon(AppIcons.schedule, size: 16, color: AppColors.mutedText),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.xs),
                 Text(
                   'Period ${currentZone!.periodNo} (${currentZone!.startTime} - ${currentZone!.endTime})',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.darkText,
-                  ),
+                  style: AppTypography.labelLarge,
                 ),
               ],
             ),
             Row(
               children: [
                 const Icon(AppIcons.location, size: 16, color: AppColors.mutedText),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.xs),
                 Text(
                   'Section ${currentZone!.section}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.mutedText,
-                  ),
+                  style: AppTypography.bodySmall,
                 ),
               ],
             ),
           ],
           if (kIsWeb) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                SizedBox(
-                  height: 24,
-                  child: Checkbox(
-                    value: simulateOnWeb,
-                    onChanged: onSimulateToggle,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Enable Simulator Mode',
-                  style: TextStyle(fontSize: 13, color: AppColors.mutedText),
-                ),
-              ],
+            const SizedBox(height: AppSpacing.md),
+            Material(
+              color: Colors.transparent,
+              child: CheckboxListTile(
+                value: simulateOnWeb,
+                onChanged: onSimulateToggle,
+                title: const Text('Enable Simulator Mode', style: AppTypography.bodySmall),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
             ),
           ],
         ],
@@ -800,7 +638,7 @@ class _BLEStatusCard extends StatelessWidget {
 
 enum BLEStatus { connected, scanning, disconnected }
 
-// ─── Attendance Overview Card ──────────────────────────────────────────────
+// ─── Attendance Overview Card (compact) ──────────────────────────────────
 
 class _AttendanceOverviewCard extends StatelessWidget {
   final double overallPercentage;
@@ -816,51 +654,31 @@ class _AttendanceOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: AppRadius.radiusXl,
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            children: [
-              Icon(AppIcons.trendingUp, size: 20, color: AppColors.primary),
-              SizedBox(width: 8),
-              Text(
-                'Attendance Overview',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkText,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+          const Text('Attendance Overview', style: AppTypography.headlineSmall),
+          const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              // Circular Progress
               SizedBox(
-                width: 80,
-                height: 80,
+                width: 72,
+                height: 72,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     SizedBox(
-                      width: 80,
-                      height: 80,
+                      width: 72,
+                      height: 72,
                       child: TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0, end: overallPercentage / 100),
-                        duration: const Duration(milliseconds: 1500),
+                        duration: const Duration(milliseconds: 800),
                         curve: Curves.easeOutCubic,
                         builder: (context, value, _) {
                           return CircularProgressIndicator(
@@ -876,36 +694,20 @@ class _AttendanceOverviewCard extends StatelessWidget {
                     ),
                     Text(
                       '${overallPercentage.round()}%',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.darkText,
-                      ),
+                      style: AppTypography.titleMedium,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 24),
+              const SizedBox(width: AppSpacing.xl),
               Expanded(
                 child: Column(
                   children: [
-                    _StatRow(
-                      label: 'Overall',
-                      value: '${overallPercentage.round()}%',
-                      color: AppColors.success,
-                    ),
-                    const SizedBox(height: 8),
-                    _StatRow(
-                      label: 'Today Present',
-                      value: todayPresentRate,
-                      color: AppColors.success,
-                    ),
-                    const SizedBox(height: 8),
-                    _StatRow(
-                      label: 'Today Absent',
-                      value: todayAbsentRate,
-                      color: AppColors.danger,
-                    ),
+                    _StatRow(label: 'Overall', value: '${overallPercentage.round()}%', color: AppColors.success),
+                    const SizedBox(height: AppSpacing.sm),
+                    _StatRow(label: 'Today Present', value: todayPresentRate, color: AppColors.success),
+                    const SizedBox(height: AppSpacing.sm),
+                    _StatRow(label: 'Today Absent', value: todayAbsentRate, color: AppColors.danger),
                   ],
                 ),
               ),
@@ -922,35 +724,24 @@ class _StatRow extends StatelessWidget {
   final String value;
   final Color color;
 
-  const _StatRow({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
+  const _StatRow({required this.label, required this.value, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppColors.mutedText),
-        ),
+        Text(label, style: AppTypography.bodySmall),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
+          style: AppTypography.titleSmall.copyWith(color: color),
         ),
       ],
     );
   }
 }
 
-// ─── Today's Timetable Card ────────────────────────────────────────────────
+// ─── Today's Timetable Card (compact) ────────────────────────────────────
 
 class _TodayTimetableCard extends StatelessWidget {
   final List<Zone> zones;
@@ -968,47 +759,28 @@ class _TodayTimetableCard extends StatelessWidget {
       ..sort((a, b) => a.periodNo.compareTo(b.periodNo));
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: AppRadius.radiusXl,
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            children: [
-              Icon(AppIcons.calendarToday, size: 20, color: AppColors.primary),
-              SizedBox(width: 8),
-              Text(
-                "Today's Timetable",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkText,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          const Text("Today's Timetable", style: AppTypography.headlineSmall),
+          const SizedBox(height: AppSpacing.md),
           if (todayZones.isEmpty)
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppRadius.radiusMd,
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
                   'No classes scheduled for today',
-                  style: TextStyle(color: AppColors.mutedText),
+                  style: AppTypography.bodySmall,
                 ),
               ),
             )
@@ -1039,72 +811,43 @@ class _TimetableItem extends StatelessWidget {
     final isActive = currentMinutes >= startMinutes && currentMinutes <= endMinutes;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: isActive ? AppColors.primary.withValues(alpha: 0.05) : AppColors.background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadius.radiusMd,
         border: isActive ? Border.all(color: AppColors.primary.withValues(alpha: 0.3)) : null,
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: isActive ? AppColors.primary : AppColors.mutedText.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadius.radiusMd,
             ),
             child: Center(
               child: Text(
                 'P${zone.periodNo}',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+                style: AppTypography.titleSmall.copyWith(
                   color: isActive ? Colors.white : AppColors.mutedText,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Section ${zone.section}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.darkText,
-                  ),
-                ),
-                Text(
-                  '${zone.startTime} - ${zone.endTime}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.mutedText,
-                  ),
-                ),
+                Text('Section ${zone.section}', style: AppTypography.titleSmall),
+                Text('${zone.startTime} - ${zone.endTime}', style: AppTypography.bodySmall),
               ],
             ),
           ),
           if (isActive)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'Active',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.success,
-                ),
-              ),
-            ),
+            StatusBadge(label: 'Active', color: AppColors.success),
         ],
       ),
     );
@@ -1120,7 +863,7 @@ class _TimetableItem extends StatelessWidget {
   }
 }
 
-// ─── Quick Actions Grid ────────────────────────────────────────────────────
+// ─── Quick Actions (compact) ────────────────────────────────────────────
 
 class _QuickActionsGrid extends StatelessWidget {
   final String studentId;
@@ -1130,111 +873,42 @@ class _QuickActionsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      _QuickAction(
+      QuickAction(
         icon: AppIcons.requestPage,
         label: 'Request OD',
         color: AppColors.primary,
         onTap: () => context.push('/student/od-request'),
       ),
-      _QuickAction(
+      QuickAction(
         icon: AppIcons.history,
         label: 'Attendance History',
-        color: const Color(0xFF7C3AED),
+        color: AppColors.teacherColor,
         onTap: () => context.push('/student/history'),
       ),
-      _QuickAction(
-        icon: AppIcons.barChart,
-        label: 'Reports',
+      QuickAction(
+        icon: AppIcons.calendar,
+        label: 'Calendar',
         color: AppColors.accent,
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Reports coming soon')),
-          );
-        },
+        onTap: () => context.push('/student/history'),
       ),
-      _QuickAction(
-        icon: AppIcons.settings,
-        label: 'Settings',
+      QuickAction(
+        icon: AppIcons.person,
+        label: 'Profile',
         color: AppColors.mutedText,
-        onTap: () => context.push('/student/settings'),
+        onTap: () => context.push('/student/profile'),
       ),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.3,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: actions.length,
-      itemBuilder: (context, index) => actions[index],
+    return ResponsiveGrid(
+      mobileColumns: 2,
+      tabletColumns: 4,
+      desktopColumns: 4,
+      children: actions,
     );
   }
 }
 
-class _QuickAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      elevation: 0,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.darkText,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Shimmer Loading ───────────────────────────────────────────────────────
+// ─── Shimmer Loading (compact) ─────────────────────────────────────────
 
 class _ShimmerLoading extends StatelessWidget {
   const _ShimmerLoading();
@@ -1242,50 +916,18 @@ class _ShimmerLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         children: [
-          _ShimmerBox(height: 100),
-          const SizedBox(height: 16),
-          _ShimmerBox(height: 140),
-          const SizedBox(height: 16),
-          _ShimmerBox(height: 160),
-          const SizedBox(height: 16),
-          _ShimmerBox(height: 200),
+          const LoadingSkeleton(height: 64),
+          const SizedBox(height: AppSpacing.lg),
+          const LoadingSkeleton(height: 120),
+          const SizedBox(height: AppSpacing.lg),
+          const LoadingSkeleton(height: 140),
+          const SizedBox(height: AppSpacing.lg),
+          const LoadingSkeleton(height: 160),
         ],
       ),
     );
   }
 }
-
-class _ShimmerBox extends StatelessWidget {
-  final double height;
-
-  const _ShimmerBox({required this.height});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: height,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Center(
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: AppColors.primary.withValues(alpha: 0.3),
-        ),
-      ),
-    );
-  }
-}
-

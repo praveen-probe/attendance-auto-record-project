@@ -24,6 +24,9 @@ class User with _$User {
     @Default('active') String status,
     String? semester,
     String? subject,
+    String? collegeRole,
+    List<String>? assignedSubjects,
+    List<String>? assignedSections,
     DateTime? createdAt,
   }) = _User;
 

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' as auth;
 import '../../core/models/user.dart' as model;
 import '../../core/services/firebase_service.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/services/audit_log_service.dart';
 import '../../core/utils/auth_error_mapper.dart';
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
@@ -23,6 +24,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   final FirebaseService _firebaseService = FirebaseService();
 
+  // Set while signInWithRole() is resolving the profile. The authStateChanges
+  // listener below also fires on a fresh sign-in, and if it wins the race it
+  // would call _loadProfileAndResolveState() WITHOUT the role context needed
+  // to auto-create a missing Firestore profile — producing the misleading
+  // "Your profile is not registered. Please contact your administrator."
+  // error for users who exist only in Firebase Auth (e.g. created from the
+  // Firebase console, or registered through this app before this fix).
+  bool _isResolvingWithRole = false;
+
   void _initAuthListener() {
     auth.FirebaseAuth.instance.authStateChanges().listen((auth.User? user) {
       if (user == null) {
@@ -30,13 +40,24 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return;
       }
 
-      // Fires on both a fresh sign-in and a cold-start with a cached
-      // session. For a cached session we don't know which role the person
-      // intended (no login form was submitted), so a missing profile here
-      // falls back to the "contact your administrator" message rather than
-      // guessing a role to auto-create with.
+      // If signInWithRole() is mid-air, it will resolve the profile with the
+      // selected role — skip the listener's role-less resolution entirely.
+      if (_isResolvingWithRole) return;
+
+      // Fires on a cold-start with a cached session, or on a sign-in that
+      // wasn't initiated through signInWithRole(). For a cached session we
+      // don't know which role the person intended (no login form was
+      // submitted), so a missing profile here falls back to the "contact
+      // your administrator" message rather than guessing a role to
+      // auto-create with.
       _loadProfileAndResolveState(user.uid);
-      NotificationService().syncTokenAfterLogin();
+      // Best-effort FCM token sync — never let a notification failure
+      // break the auth flow.
+      try {
+        NotificationService().syncTokenAfterLogin();
+      } catch (_) {
+        // Ignore — FCM token sync is non-critical.
+      }
     });
   }
 
@@ -48,6 +69,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String selectedRole,
   }) async {
     state = const AuthState.authenticating();
+    _isResolvingWithRole = true;
 
     try {
       final credential = await auth.FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -57,20 +79,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       final firebaseUser = credential.user;
       if (firebaseUser == null) {
+        _isResolvingWithRole = false;
         state = const AuthState.error('Authentication failed. Please try again.');
         return;
       }
 
-      await _loadProfileAndResolveState(
-        firebaseUser.uid,
-        fallbackEmail: firebaseUser.email ?? email.trim(),
-        fallbackName: firebaseUser.displayName,
-        roleToCreateIfMissing: selectedRole,
-        selectedRole: selectedRole,
-      );
+      try {
+        await _loadProfileAndResolveState(
+          firebaseUser.uid,
+          fallbackEmail: firebaseUser.email ?? email.trim(),
+          fallbackName: firebaseUser.displayName,
+          roleToCreateIfMissing: selectedRole,
+          selectedRole: selectedRole,
+        );
+      } finally {
+        _isResolvingWithRole = false;
+      }
     } on auth.FirebaseAuthException catch (e) {
+      _isResolvingWithRole = false;
       state = AuthState.error(mapAuthErrorToMessage(e));
     } catch (_) {
+      _isResolvingWithRole = false;
       state = const AuthState.error('Something went wrong. Please try again.');
     }
   }
@@ -137,11 +166,39 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
 
     state = AuthState.authenticated(uid: uid, role: profile.role);
+
+    // Phase 13: Audit log the successful login/registration.
+    AuditLogService().log(
+      action: 'login',
+      actor: profile,
+      targetType: 'user',
+      targetId: uid,
+      targetName: profile.name,
+      details: 'User logged in as ${profile.role}',
+    );
   }
 
   Future<void> signOut() async {
     await auth.FirebaseAuth.instance.signOut();
     state = const AuthState.unauthenticated();
+  }
+
+  /// Sends a password reset email to the given address.
+  ///
+  /// Works for all roles (student, teacher, admin) since Firebase Auth
+  /// handles password resets at the account level, independent of role.
+  /// Returns a user-friendly error message on failure, or null on success.
+  Future<String?> sendPasswordResetEmail(String email) async {
+    try {
+      await auth.FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email.trim(),
+      );
+      return null;
+    } on auth.FirebaseAuthException catch (e) {
+      return mapAuthErrorToMessage(e);
+    } catch (_) {
+      return 'Something went wrong. Please try again.';
+    }
   }
 }
 

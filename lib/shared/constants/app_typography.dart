@@ -1,25 +1,23 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
-/// Premium typography system for Repogent
-/// Inspired by Apple's SF Pro Display and Inter
+/// Typography system for Repogent (Google Workspace / Zoho compact style)
 class AppTypography {
   AppTypography._();
 
-  // Font family - Inter is the closest open-source equivalent to SF Pro
   static const String fontFamily = 'Inter';
 
-  // Display / Headings
+  // Display / Headings (compact)
   static const TextStyle displayLarge = TextStyle(
-    fontSize: 34,
+    fontSize: 30,
     fontWeight: FontWeight.w700,
     color: AppColors.darkText,
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
     height: 1.2,
   );
 
   static const TextStyle displayMedium = TextStyle(
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: FontWeight.w700,
     color: AppColors.darkText,
     letterSpacing: -0.3,
@@ -27,7 +25,7 @@ class AppTypography {
   );
 
   static const TextStyle displaySmall = TextStyle(
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: FontWeight.w700,
     color: AppColors.darkText,
     letterSpacing: -0.2,
@@ -36,7 +34,7 @@ class AppTypography {
 
   // Headings
   static const TextStyle headlineLarge = TextStyle(
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: FontWeight.w700,
     color: AppColors.darkText,
     letterSpacing: -0.2,
@@ -44,7 +42,7 @@ class AppTypography {
   );
 
   static const TextStyle headlineMedium = TextStyle(
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: FontWeight.w600,
     color: AppColors.darkText,
     letterSpacing: -0.1,
@@ -52,7 +50,7 @@ class AppTypography {
   );
 
   static const TextStyle headlineSmall = TextStyle(
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: FontWeight.w600,
     color: AppColors.darkText,
     height: 1.35,
@@ -81,7 +79,7 @@ class AppTypography {
   );
 
   static const TextStyle bodyLarge = TextStyle(
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
     color: AppColors.darkText,
     height: 1.5,
@@ -125,7 +123,7 @@ class AppTypography {
 
   // Muted text
   static const TextStyle mutedLarge = TextStyle(
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
     color: AppColors.mutedText,
     height: 1.5,
@@ -147,35 +145,45 @@ class AppTypography {
 
   // Button text
   static const TextStyle buttonLarge = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
     color: Colors.white,
     letterSpacing: 0.2,
   );
 
   static const TextStyle buttonMedium = TextStyle(
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: FontWeight.w600,
     color: Colors.white,
     letterSpacing: 0.1,
   );
 
   static const TextStyle buttonSmall = TextStyle(
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: FontWeight.w600,
     color: Colors.white,
   );
 
+  // Caption text
+  static const TextStyle caption = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w400,
+    color: AppColors.mutedText,
+    height: 1.4,
+  );
+
+  static const TextStyle captionOne = caption;
+
   // Brand
   static const TextStyle brandTitle = TextStyle(
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: FontWeight.w800,
-    letterSpacing: 1.5,
+    letterSpacing: 1.4,
     color: AppColors.darkText,
   );
 
   static const TextStyle brandSubtitle = TextStyle(
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: FontWeight.w500,
     color: AppColors.mutedText,
   );

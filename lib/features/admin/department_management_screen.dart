@@ -9,7 +9,7 @@ import '../../shared/widgets/app_states.dart';
 import '../../shared/widgets/app_dialogs.dart';
 
 final departmentsProvider = StreamProvider<List<Department>>((ref) {
-  return FirebaseService().getDepartments();
+  return FirebaseService().getDepartmentsStream();
 });
 
 class DepartmentManagementScreen extends ConsumerWidget {

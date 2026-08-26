@@ -1,247 +1,231 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
 import '../../core/models/user.dart' as model_user;
 import '../../core/services/firebase_service.dart';
-import '../auth/auth_notifier.dart';
 import '../../shared/constants/app_colors.dart';
-import '../../shared/constants/app_icons.dart';
-import '../../shared/widgets/app_states.dart';
+import '../../shared/constants/app_radius.dart';
+import '../../shared/constants/app_spacing.dart';
+import '../../shared/constants/app_typography.dart';
+import '../../shared/widgets/app_dialogs.dart';
 
-final profileUserProvider = FutureProvider<model_user.User?>((ref) async {
-  final authState = ref.watch(authProvider);
-  if (authState.uid == null) return null;
-  return FirebaseService().getUser(authState.uid!);
-});
-
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profileAsync = ref.watch(profileUserProvider);
-    final authState = ref.watch(authProvider);
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
 
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  bool _isLoading = false;
+  bool _isEditing = false;
+  String? _currentRole;
+  String? _currentUid;
+  model_user.User? _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final uid = FirebaseService().getCurrentUid();
+    if (uid != null) {
+      setState(() => _currentUid = uid);
+      await _loadUserData(uid);
+    }
+  }
+
+  Future<void> _loadUserData(String uid) async {
+    try {
+      final user = await FirebaseService().getUser(uid);
+      if (user != null) {
+        setState(() {
+          _currentUser = user;
+          _currentRole = user.role;
+          _nameController.text = user.name;
+          _emailController.text = user.email;
+        });
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.show(context, 'Unable to load profile. Please try again.', isError: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _toggleEditing() {
+    setState(() => _isEditing = !_isEditing);
+  }
+
+  Future<void> _saveProfile() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isLoading = true);
+
+    try {
+      final uid = _currentUid;
+      final currentUser = _currentUser;
+      if (uid == null || currentUser == null) return;
+
+      final updatedUser = currentUser.copyWith(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim().toLowerCase(),
+        status: 'active',
+      );
+
+      await FirebaseService().updateUser(updatedUser);
+
+      if (mounted) {
+        AppSnackbar.show(context, 'Profile updated successfully');
+        setState(() => _isEditing = false);
+        _loadProfile();
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.show(context, 'Failed to update profile. Please try again.', isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('My Profile'),
+        title: const Text('Profile'),
         actions: [
           IconButton(
-            icon: const Icon(AppIcons.settings),
-            onPressed: () {
-              final role = authState.role;
-              if (role == 'student') {
-                context.push('/student/settings');
-              } else if (role == 'teacher') {
-                context.push('/teacher/settings');
-              } else if (role == 'admin') {
-                context.push('/admin/settings');
-              }
-            },
+            icon: Icon(_isEditing ? Icons.check_circle : Icons.edit),
+            tooltip: _isEditing ? 'Save' : 'Edit',
+            onPressed: _toggleEditing,
           ),
         ],
       ),
-      body: profileAsync.when(
-        loading: () => const LoadingIndicator(message: 'Loading profile...'),
-        error: (err, _) => ErrorState(
-          message: 'Error loading profile: $err',
-          onRetry: () => ref.invalidate(profileUserProvider),
-        ),
-        data: (profile) {
-          if (profile == null) {
-            return const ErrorState(message: 'Profile not found');
-          }
-
-          final roleColor = profile.role == 'student'
-              ? AppColors.studentColor
-              : profile.role == 'teacher'
-                  ? AppColors.teacherColor
-                  : AppColors.adminColor;
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Profile header
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [roleColor, roleColor.withValues(alpha: 0.8)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: roleColor.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10))],
-                ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Form(
+                key: _formKey,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Center(
-                        child: Text(
-                          profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?',
-                          style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
+                    // Display-only profile header (always visible)
+                    _ProfileCard(
+                      name: _nameController.text.isNotEmpty ? _nameController.text : 'Profile Name',
+                      email: _emailController.text.isNotEmpty ? _emailController.text : 'Profile Email',
+                      role: _currentRole ?? 'student',
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // Editable fields when editing
+                    if (_isEditing)
+                      TextFormField(
+                        controller: _nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name',
+                          border: OutlineInputBorder(),
                         ),
+                        validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      profile.name,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      profile.email,
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.85)),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(10),
+                    if (_isEditing) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _emailController,
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) => (v == null || v.isEmpty)
+                            ? 'Required'
+                            : !v.contains('@')
+                                ? 'Valid email required'
+                                : null,
                       ),
-                      child: Text(
-                        profile.role[0].toUpperCase() + profile.role.substring(1),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: _isLoading ? null : _saveProfile,
+                              icon: const Icon(Icons.save, size: 18),
+                              label: const Text('Save Changes'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: TextButton(
+                              onPressed: _toggleEditing,
+                              child: const Text('Cancel'),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ] else
+                      TextButton.icon(
+                        onPressed: _toggleEditing,
+                        icon: const Icon(Icons.edit, size: 16),
+                        label: const Text('Edit Profile'),
+                      ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // Details section
-              _SectionCard(
-                title: 'Details',
-                icon: AppIcons.person,
-                children: [
-                  _DetailRow(label: 'Department', value: profile.department ?? 'N/A'),
-                  if (profile.role == 'student') ...[
-                    _DetailRow(label: 'Year', value: profile.year ?? 'N/A'),
-                    _DetailRow(label: 'Section', value: profile.section ?? 'N/A'),
-                    _DetailRow(label: 'Roll Number', value: profile.rollNo ?? profile.rollNumber ?? 'N/A'),
-                  ],
-                  if (profile.role == 'teacher') ...[
-                    _DetailRow(label: 'Teacher ID', value: profile.teacherId ?? 'N/A'),
-                    _DetailRow(label: 'Employee ID', value: profile.employeeId ?? 'N/A'),
-                  ],
-                  if (profile.role == 'admin') ...[
-                    _DetailRow(label: 'Admin ID', value: profile.adminId ?? 'N/A'),
-                  ],
-                  _DetailRow(label: 'Phone', value: profile.phone ?? 'N/A'),
-                  _DetailRow(label: 'Status', value: profile.status),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Account section
-              _SectionCard(
-                title: 'Account',
-                icon: AppIcons.shield,
-                children: [
-                  _DetailRow(label: 'User ID', value: profile.uid),
-                  _DetailRow(label: 'Created', value: profile.createdAt != null
-                      ? '${profile.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}'
-                      : 'N/A'),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Logout button
-              ElevatedButton.icon(
-                onPressed: () async {
-                  await ref.read(authProvider.notifier).signOut();
-                },
-                icon: const Icon(AppIcons.logout, size: 18),
-                label: const Text('Logout'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+            ),
     );
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
+class _ProfileCard extends StatelessWidget {
+  final String name;
+  final String email;
+  final String role;
 
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.children,
+  const _ProfileCard({
+    required this.name,
+    required this.email,
+    required this.role,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.radiusXl,
         border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: AppColors.primary),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText),
-              ),
-            ],
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+            child: Icon(Icons.person, color: AppColors.primary, size: 40),
           ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _DetailRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 13, color: AppColors.mutedText),
+          const SizedBox(height: AppSpacing.md),
+          Text(name, style: AppTypography.headlineMedium, textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.xs),
+          Text(email, style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText), textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
             ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.darkText),
-            ),
+            child: Text('Role: $role', style: AppTypography.caption.copyWith(color: AppColors.primary)),
           ),
         ],
       ),

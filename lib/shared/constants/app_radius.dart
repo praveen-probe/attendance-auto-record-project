@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Consistent border radius scale for Repogent
+/// Consistent compact border radius scale for Repogent
 class AppRadius {
   AppRadius._();
 
-  static const double xs = 8;
-  static const double sm = 10;
-  static const double md = 12;
-  static const double lg = 14;
-  static const double xl = 16;
-  static const double xxl = 20;
-  static const double xxxl = 24;
-  static const double sheet = 28;
+  static const double xs = 6;
+  static const double sm = 8;
+  static const double md = 10;
+  static const double lg = 12;
+  static const double xl = 14;
+  static const double xxl = 16;
+  static const double xxxl = 20;
+  static const double sheet = 24;
 
   // BorderRadius helpers
   static const BorderRadius radiusXs = BorderRadius.all(Radius.circular(xs));

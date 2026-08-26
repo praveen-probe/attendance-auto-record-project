@@ -1,30 +1,44 @@
-// This is a basic Flutter widget test.
+// Repogent smoke tests.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// These tests verify the app's top-level widgets render correctly without
+// requiring a live Firebase connection. The `FirebaseErrorScreen` is a pure
+// widget (no Firebase dependency) and is the safest unit to test in isolation.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:auto_proximity_attendance/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('FirebaseErrorScreen renders setup guidance', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const FirebaseErrorScreen(error: 'test-error-detail'),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // The error screen should show the title and setup steps.
+    expect(find.text('Firebase Not Configured'), findsOneWidget);
+    expect(find.text('Repogent'), findsOneWidget);
+    expect(find.text('Setup Steps:'), findsOneWidget);
+    expect(find.text('test-error-detail'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // The five setup steps should be present.
+    expect(find.text('1.'), findsOneWidget);
+    expect(find.text('2.'), findsOneWidget);
+    expect(find.text('3.'), findsOneWidget);
+    expect(find.text('4.'), findsOneWidget);
+    expect(find.text('5.'), findsOneWidget);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('FirebaseErrorScreen shows error details section', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const FirebaseErrorScreen(error: 'firebase/network-request-failed'),
+    );
+
+    // The error details label and the raw error message should be visible.
+    expect(find.text('Error Details'), findsOneWidget);
+    expect(find.text('firebase/network-request-failed'), findsOneWidget);
   });
 }

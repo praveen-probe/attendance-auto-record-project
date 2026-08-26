@@ -96,32 +96,51 @@ service cloud.firestore {
 
     // ─── New collections for production completion ──────────────────────
 
-    // departments/{departmentId} — admin-managed, readable by all signed-in users
+    // NOTE: departments, academic_years, semesters, and sections are
+    // PUBLICLY READABLE (world-readable) because they are needed by the
+    // registration screen BEFORE a user has authenticated. These are
+    // non-sensitive academic-structure reference data (names/labels only)
+    // and are mandatory for the dependent dropdowns on the registration
+    // form. All writes remain admin-only.
+
+    // departments/{departmentId} — admin-managed, world-readable for pre-auth registration
     match /departments/{departmentId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // academic_years/{yearId} — admin-managed
+    // academic_years/{yearId} — admin-managed, world-readable for pre-auth registration
     match /academic_years/{yearId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // semesters/{semesterId} — admin-managed
+    // semesters/{semesterId} — admin-managed, world-readable for pre-auth registration
     match /semesters/{semesterId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // sections/{sectionId} — admin-managed
+    // sections/{sectionId} — admin-managed, world-readable for pre-auth registration
     match /sections/{sectionId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
     // timetable/{entryId} — admin-managed timetable entries
     match /timetable/{entryId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // subjects/{subjectId} — admin-managed subject list
+    match /subjects/{subjectId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // classrooms/{classroomId} — admin-managed classroom list
+    match /classrooms/{classroomId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
@@ -135,6 +154,17 @@ service cloud.firestore {
                     || isTeacher() || isAdmin();
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid
                     || isAdmin();
+    }
+
+    // audit_logs/{logId} — Phase 13: Audit Logs.
+    // Readable by admins only (contains sensitive actor/action data).
+    // Written by the client (best-effort) but only by signed-in users;
+    // the actorId must match the authenticated user to prevent spoofing.
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.actorId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }

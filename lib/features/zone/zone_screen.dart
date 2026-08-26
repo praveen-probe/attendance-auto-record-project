@@ -14,7 +14,7 @@ final zonesProvider = StreamProvider<List<Zone>>((ref) {
 });
 
 final departmentsProvider = StreamProvider<List<Department>>((ref) {
-  return FirebaseService().getDepartments();
+  return FirebaseService().getDepartmentsStream();
 });
 
 class ZoneScreen extends ConsumerStatefulWidget {

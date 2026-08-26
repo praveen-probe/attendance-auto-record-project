@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/od_request.dart';
 import '../../core/services/firebase_service.dart';
+import '../auth/auth_notifier.dart';
 import '../../shared/constants/app_icons.dart';
+import '../../shared/constants/app_colors.dart';
+import '../../shared/widgets/app_states.dart';
 
 class ODApprovalScreen extends ConsumerStatefulWidget {
   const ODApprovalScreen({super.key});
@@ -14,41 +17,38 @@ class ODApprovalScreen extends ConsumerStatefulWidget {
 class _ODApprovalScreenState extends ConsumerState<ODApprovalScreen> {
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authProvider);
+    final teacherId = authState.uid;
+
+    if (teacherId == null) {
+      return const Scaffold(
+        body: Center(child: Text('Please sign in to view OD requests')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('OD Requests'),
       ),
       body: StreamBuilder<List<ODRequest>>(
-        stream: FirebaseService().getODRequestsByTeacher('current_teacher_id'),
+        stream: FirebaseService().getODRequestsByTeacher(teacherId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return ErrorState(
+              message: 'Error loading OD requests',
+              onRetry: () => setState(() {}),
+            );
           }
           final requests = snapshot.data ?? [];
 
           if (requests.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    AppIcons.inbox,
-                    size: 64,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No pending OD requests',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
+            return const EmptyState(
+              message: 'No pending OD requests',
+              subtitle: 'New requests will appear here',
+              icon: AppIcons.inbox,
             );
           }
 
@@ -59,8 +59,8 @@ class _ODApprovalScreenState extends ConsumerState<ODApprovalScreen> {
               final request = requests[index];
               return _ODRequestCard(
                 request: request,
-                onApprove: () => _handleApproval(request, true),
-                onReject: () => _handleApproval(request, false),
+                onApprove: () => _handleApproval(request, true, teacherId),
+                onReject: () => _handleApproval(request, false, teacherId),
               );
             },
           );
@@ -69,11 +69,11 @@ class _ODApprovalScreenState extends ConsumerState<ODApprovalScreen> {
     );
   }
 
-  Future<void> _handleApproval(ODRequest request, bool approved) async {
+  Future<void> _handleApproval(ODRequest request, bool approved, String teacherId) async {
     try {
       final updatedRequest = request.copyWith(
         status: approved ? 'approved' : 'rejected',
-        approvedBy: 'current_teacher_id',
+        approvedBy: teacherId,
       );
 
       await FirebaseService().updateODRequest(updatedRequest);
@@ -84,7 +84,7 @@ class _ODApprovalScreenState extends ConsumerState<ODApprovalScreen> {
             content: Text(
               approved ? 'OD request approved' : 'OD request rejected',
             ),
-            backgroundColor: approved ? Colors.green : Colors.red,
+            backgroundColor: approved ? AppColors.success : AppColors.danger,
           ),
         );
       }
@@ -161,7 +161,7 @@ class _ODRequestCard extends StatelessWidget {
                     icon: const Icon(AppIcons.check),
                     label: const Text('Approve'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
+                      backgroundColor: AppColors.success,
                       foregroundColor: Colors.white,
                     ),
                   ),
@@ -173,7 +173,7 @@ class _ODRequestCard extends StatelessWidget {
                     icon: const Icon(AppIcons.close),
                     label: const Text('Reject'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
+                      foregroundColor: AppColors.danger,
                     ),
                   ),
                 ),
