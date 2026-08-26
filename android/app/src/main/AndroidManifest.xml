@@ -1,4 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- BLE attendance (Sprint 3): required for flutter_blue_plus scanning.
+         Legacy BLUETOOTH/BLUETOOTH_ADMIN apply only up to Android 11;
+         BLUETOOTH_SCAN/BLUETOOTH_CONNECT are required on Android 12+.
+         neverForLocation: we only detect the teacher's advertiser presence,
+         we do not derive location, so no fine-location gating on 12+. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="auto_proximity_attendance"
         android:name="${applicationName}"

@@ -31,16 +31,47 @@ class BLEService {
         throw Exception('Bluetooth LE not supported');
       }
 
-      // Request permissions for Android
-      if (await FlutterBluePlus.isSupported == false) {
-        _logger.w('Scanning may not be available - check permissions');
-      }
+      // NOTE: Runtime BLE permissions (Android 12+ BLUETOOTH_SCAN/CONNECT,
+      // location on older versions) are surfaced by flutter_blue_plus via the
+      // system dialog on first startScan(). Failures are classified by
+      // [scanReadinessIssue] before scanning so the UI can explain exactly
+      // what the student needs to enable. We never loop permission prompts.
 
       _isInitialized = true;
       _logger.i('BLE Service initialized successfully');
     } catch (e) {
       _logger.e('Failed to initialize BLE: $e');
       rethrow;
+    }
+  }
+
+  /// Cheap pre-flight check to run BEFORE starting a scan.
+  ///
+  /// Returns null when the device is ready, otherwise a machine-readable
+  /// reason so callers can show a precise status:
+  ///   'unsupported'        – no BLE hardware / platform unsupported
+  ///   'bluetooth_disabled' – adapter is off or turning off
+  ///   'error'              – plugin/state could not be determined
+  Future<String?> scanReadinessIssue() async {
+    try {
+      if (await FlutterBluePlus.isSupported != true) {
+        return 'unsupported';
+      }
+      final state = await FlutterBluePlus.adapterState.first;
+      if (state == BluetoothAdapterState.off ||
+          state == BluetoothAdapterState.turningOff) {
+        return 'bluetooth_disabled';
+      }
+      if (state == BluetoothAdapterState.unavailable ||
+          state == BluetoothAdapterState.unauthorized) {
+        return state == BluetoothAdapterState.unauthorized
+            ? 'permission_required'
+            : 'unsupported';
+      }
+      return null;
+    } catch (e) {
+      _logger.w('BLE readiness check failed: $e');
+      return 'error';
     }
   }
 

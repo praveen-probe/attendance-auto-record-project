@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- BLE attendance (Sprint 3): required by CoreBluetooth before any
+	     scan/advertiser API can be used on iOS. -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Bluetooth is used to automatically record your class attendance by detecting the teacher's device in the classroom.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>Bluetooth is used to automatically record your class attendance by detecting the teacher's device in the classroom.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

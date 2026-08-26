@@ -26,6 +26,25 @@ final studentProfileProvider = FutureProvider<model_user.User?>((ref) async {
   return FirebaseService().getUser(authState.uid!);
 });
 
+/// Student-side presence lifecycle (Sprint 3).
+///
+/// This is UI state only — it NEVER decides final present/absent. The Cloud
+/// Function (`finalizeSessionAttendance`) remains the sole authority; these
+/// states only describe what the tracker is currently doing so the dashboard
+/// can show one compact, honest status line.
+enum _PresenceState {
+  idle,
+  noActiveClass,
+  waitingForSession,
+  scanning,
+  teacherDetected,
+  signalLost,
+  bluetoothDisabled,
+  permissionRequired,
+  unsupported,
+  error,
+}
+
 final studentZonesProvider = StreamProvider<List<Zone>>((ref) {
   final profileAsync = ref.watch(studentProfileProvider);
   return profileAsync.when(
@@ -62,6 +81,11 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
   final BLEService _bleService = BLEService();
   final PresenceTrackerService _presenceTrackerService = PresenceTrackerService();
   final AttendanceComputationService _computationService = AttendanceComputationService();
+
+  /// Fine-grained presence lifecycle for the BLE card UI. Deliberately maps
+  /// onto (and is rendered through) the existing [BLEStatus] badge component
+  /// rather than introducing a parallel indicator system.
+  _PresenceState _presenceState = _PresenceState.idle;
 
   bool _isScanning = false;
   bool _isConnected = false;
@@ -183,6 +207,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         setState(() {
           _currentZone = null;
           _activeSession = null;
+          _presenceState = _PresenceState.noActiveClass;
           _statusMessage = 'No registered classes found for your section.';
         });
       }
@@ -210,6 +235,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         setState(() {
           _currentZone = null;
           _activeSession = null;
+          _presenceState = _PresenceState.noActiveClass;
           _statusMessage = 'No scheduled class at this period.';
         });
       }
@@ -221,8 +247,21 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
       setState(() {
         _currentZone = matchedZone;
         _activeSession = null;
+        _presenceState = _PresenceState.waitingForSession;
         _statusMessage = 'Upcoming period: ${matchedZone!.section} - Period ${matchedZone.periodNo}. Waiting for class session...';
       });
+    }
+
+    // Battery guard: while a scan is running, periodically confirm the
+    // adapter is still usable. If Bluetooth is switched off mid-class, stop
+    // cleanly and tell the student why — never leave the scanner running.
+    if (!kIsWeb && !_simulateOnWeb && _isScanning) {
+      final issue = await _bleService.scanReadinessIssue();
+      if (issue != null && mounted) {
+        await _stopScanning();
+        setState(() => _applyBleIssue(issue));
+        return;
+      }
     }
 
     // Check if an active session exists for this zone
@@ -242,13 +281,43 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         if (_activeSession != null) {
           setState(() {
             _activeSession = null;
+            _presenceState = _PresenceState.waitingForSession;
             _statusMessage = 'Class session has ended.';
           });
           _stopScanning();
         }
       }
     } catch (e) {
+      // Firestore/network hiccup: keep any existing scan alive, just surface
+      // the state honestly. Do NOT flip into simulation — BLE and network are
+      // separate concerns.
       debugPrint('Error getting sessions: $e');
+      if (mounted && !_isScanning) {
+        setState(() {
+          _presenceState = _PresenceState.error;
+          _statusMessage = 'Could not reach the server. Retrying...';
+        });
+      }
+    }
+  }
+
+  void _applyBleIssue(String issue) {
+    switch (issue) {
+      case 'bluetooth_disabled':
+        _presenceState = _PresenceState.bluetoothDisabled;
+        _statusMessage = 'Turn on Bluetooth to record attendance.';
+        break;
+      case 'permission_required':
+        _presenceState = _PresenceState.permissionRequired;
+        _statusMessage = 'Bluetooth permission is required for automatic attendance.';
+        break;
+      case 'unsupported':
+        _presenceState = _PresenceState.unsupported;
+        _statusMessage = 'Automatic Bluetooth attendance is unavailable on this device.';
+        break;
+      default:
+        _presenceState = _PresenceState.error;
+        _statusMessage = 'Bluetooth status could not be determined. Will retry.';
     }
   }
 
@@ -266,10 +335,20 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
       return;
     }
 
+    // Pre-flight: classify unsupported / bluetooth-off / permission issues so
+    // we never spin the radio (or the permission dialog) pointlessly.
+    final issue = await _bleService.scanReadinessIssue();
+    if (issue != null) {
+      if (mounted) setState(() => _applyBleIssue(issue));
+      return;
+    }
+
     try {
       setState(() {
         _isScanning = true;
-        _statusMessage = 'Scanning for class signal...';
+        _isConnected = false;
+        _presenceState = _PresenceState.scanning;
+        _statusMessage = 'Searching for classroom…';
       });
 
       final zonesAsync = ref.read(studentZonesProvider);
@@ -279,28 +358,28 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         studentZones: zones,
         studentId: studentId,
         onZoneFound: (zoneId, teacherId, rssi) {
-          if (zoneId == zone.zoneId) {
-            setState(() {
-              _isConnected = true;
-              _statusMessage = 'Connected to Class Session';
-            });
-            _presenceTrackerService.onZoneFound(
-              sessionId: session.sessionId,
-              studentId: studentId,
-            );
-          }
+          if (!mounted || zoneId != zone.zoneId) return;
+          setState(() {
+            _isConnected = true;
+            _presenceState = _PresenceState.teacherDetected;
+            _statusMessage = 'Teacher detected — recording presence';
+          });
+          _presenceTrackerService.onZoneFound(
+            sessionId: session.sessionId,
+            studentId: studentId,
+          );
         },
         onZoneLost: (zoneId) {
-          if (zoneId == zone.zoneId) {
-            setState(() {
-              _isConnected = false;
-              _statusMessage = 'Searching for class signal...';
-            });
-            _presenceTrackerService.onZoneLost(
-              sessionId: session.sessionId,
-              studentId: studentId,
-            );
-          }
+          if (!mounted || zoneId != zone.zoneId) return;
+          setState(() {
+            _isConnected = false;
+            _presenceState = _PresenceState.signalLost;
+            _statusMessage = 'Signal lost — reconnecting…';
+          });
+          _presenceTrackerService.onZoneLost(
+            sessionId: session.sessionId,
+            studentId: studentId,
+          );
         },
       );
     } catch (e) {
@@ -308,11 +387,14 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
       if (mounted) {
         setState(() {
           _isScanning = false;
-          _statusMessage = 'BLE scanning failed. Enabling simulation.';
-          _simulateOnWeb = true;
+          _isConnected = false;
+          _presenceState = _PresenceState.error;
+          _statusMessage = 'Attendance scanning failed. Pull to refresh to retry.';
         });
-        _startSimulation(studentId: studentId, session: session, zone: zone);
       }
+      // NOTE: intentionally NO automatic simulation fallback on real devices.
+      // Fabricating presence after a scan failure would write fake attendance
+      // data; the simulator exists only for web/desktop where there is no BLE.
     }
   }
 
@@ -456,6 +538,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
                     statusMessage: _statusMessage,
                     isConnected: _isConnected,
                     isScanning: _isScanning,
+                    presenceState: _presenceState,
                     currentZone: _currentZone,
                     activeSession: _activeSession,
                     simulateOnWeb: _simulateOnWeb,
@@ -504,6 +587,7 @@ class _BLEStatusCard extends StatelessWidget {
   final String statusMessage;
   final bool isConnected;
   final bool isScanning;
+  final _PresenceState presenceState;
   final Zone? currentZone;
   final Session? activeSession;
   final bool simulateOnWeb;
@@ -513,6 +597,7 @@ class _BLEStatusCard extends StatelessWidget {
     required this.statusMessage,
     required this.isConnected,
     required this.isScanning,
+    required this.presenceState,
     required this.currentZone,
     required this.activeSession,
     required this.simulateOnWeb,
@@ -521,7 +606,23 @@ class _BLEStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bleStatus = isConnected ? BLEStatus.connected : (isScanning ? BLEStatus.scanning : BLEStatus.disconnected);
+    // Map the fine-grained presence lifecycle onto the existing three-way
+    // BLEStatus badge so the design system stays unchanged.
+    final BLEStatus bleStatus;
+    switch (presenceState) {
+      case _PresenceState.teacherDetected:
+        bleStatus = BLEStatus.connected;
+        break;
+      case _PresenceState.scanning:
+      case _PresenceState.signalLost:
+      case _PresenceState.waitingForSession:
+        bleStatus = BLEStatus.scanning;
+        break;
+      default:
+        bleStatus = isConnected
+            ? BLEStatus.connected
+            : (isScanning ? BLEStatus.scanning : BLEStatus.disconnected);
+    }
     final statusColor = _statusColor(bleStatus);
     final statusLabel = _statusLabel(bleStatus);
 
