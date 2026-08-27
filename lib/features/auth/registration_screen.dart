@@ -794,11 +794,26 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   }) {
     // Keep the controller's text in sync with the externally-managed subject
     // list (e.g. when the form is rebuilt after a department change) WITHOUT
-    // recreating the controller. Recreating a TextEditingController inside
-    // build() on every rebuild resets the field text and cursor on each
-    // keystroke, which corrupts the input (e.g. "english" -> "hsilgne").
-    if (_teacherSubjectsController.text != subjects.join(', ')) {
-      _teacherSubjectsController.text = subjects.join(', ');
+    // recreating the controller or causing cursor jumps during typing.
+    final currentItems = _teacherSubjectsController.text
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    bool needsSync = currentItems.length != subjects.length;
+    if (!needsSync) {
+      for (int i = 0; i < subjects.length; i++) {
+        if (currentItems[i] != subjects[i]) {
+          needsSync = true;
+          break;
+        }
+      }
+    }
+
+    if (needsSync) {
+      final newText = subjects.join(', ');
+      _teacherSubjectsController.text = newText;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
